@@ -130,7 +130,8 @@ que consulta Facilito en vivo a través del Worker de Cloudflare.
 Radio, galones y orden (costo total / precio / distancia); cambiarlos rehace la búsqueda.
 Da una recomendación con su porqué, comparando contra el más barato y el más cercano.
 
-**En mi ruta** — A y B, cada uno con ◎ y ⌖, y botón para invertirlos. Traza la ruta con OSRM y
+**En mi ruta** — A y B, cada uno con ◎ y ⌖, y botón para invertirlos. Traza la ruta con OSRM y, si falla
+o tarda más de 8 s, con Valhalla (FOSSGIS); los dos son gratis y sin clave. Luego
 lista los grifos a menos del desvío elegido, por **costo total** (tanqueo + combustible del
 desvío ida y vuelta). Etiquetas: *precio más bajo*, *más cerca de B*, desvío y % del trayecto.
 
@@ -143,8 +144,12 @@ desvío ida y vuelta). Etiquetas: *precio más bajo*, *más cerca de B*, desvío
 - Negocios pequeños que no están en OpenStreetMap: márcalos con ⌖, o pega tu API key de Google
   (Places API New) en *Ajustes* — se guarda solo en tu navegador.
 
-**Mapa** — de lejos cada grifo es un punto de color y solo los resultados muestran precio; desde
-zoom 13 aparecen todos. Evita la pila ilegible de cientos de etiquetas en la vista de ciudad.
+**Mapa** — MapLibre GL con los estilos de **OpenFreeMap** (Positron de día, Dark de noche): mapa
+vectorial gratis, sin clave ni límite de uso. Los grifos son una capa GeoJSON que dibuja la GPU y
+las etiquetas de precio **no se enciman**: MapLibre oculta las que chocan y deja primero las
+destacadas y las más baratas. De lejos solo muestran precio el top 10 o los resultados; desde
+zoom 12, todos los que caben. Las afiliadas son un aro (píldora blanca). Con una búsqueda activa,
+los grifos fuera de ella quedan tenues.
 En el celular el mapa queda fijo arriba y la lista se desplaza por debajo.
 
 **Cadenas e independientes** — la app trae **todos los grifos** de Lima y Callao (unos 720).

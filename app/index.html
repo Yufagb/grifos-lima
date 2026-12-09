@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Grifos Lima y Callao — precios con tus descuentos</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23f26722'/%3E%3Ctext x='16' y='22' font-size='16' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='700'%3ES/%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.css">
 <style>
   :root{
     --bg:#f4f5f7; --panel:#fff; --ink:#14171c; --muted:#5d6673; --line:#e3e7ed; --soft:#eef0f3;
@@ -168,24 +168,30 @@
   .tend.sube{color:var(--sube)} .tend.baja{color:var(--baja)}
   .ahorro{color:var(--good);font-weight:600}
 
-  .leaflet-container{background:var(--bg);font:inherit}
-  .leaflet-tile-pane{filter:saturate(.55) contrast(.95)}
+  /* MapLibre: popups, controles y atribucion con los colores del tema */
+  #map{background:var(--bg)}
+  .maplibregl-popup-content{background:var(--panel);color:var(--ink);border-radius:10px;padding:12px 26px 12px 14px;
+    box-shadow:var(--shadow);font-size:12.5px;line-height:1.45}
+  .maplibregl-popup-anchor-bottom .maplibregl-popup-tip,.maplibregl-popup-anchor-bottom-left .maplibregl-popup-tip,
+  .maplibregl-popup-anchor-bottom-right .maplibregl-popup-tip{border-top-color:var(--panel)}
+  .maplibregl-popup-anchor-top .maplibregl-popup-tip,.maplibregl-popup-anchor-top-left .maplibregl-popup-tip,
+  .maplibregl-popup-anchor-top-right .maplibregl-popup-tip{border-bottom-color:var(--panel)}
+  .maplibregl-popup-anchor-left .maplibregl-popup-tip{border-right-color:var(--panel)}
+  .maplibregl-popup-anchor-right .maplibregl-popup-tip{border-left-color:var(--panel)}
+  .maplibregl-popup-close-button{color:var(--muted);font-size:18px;padding:2px 8px}
+  .maplibregl-ctrl-group{background:var(--panel)!important;box-shadow:var(--shadow)!important}
+  .maplibregl-ctrl-group button+button{border-top-color:var(--line)!important}
+  .maplibregl-ctrl-attrib{background:color-mix(in srgb,var(--panel) 85%,transparent)!important;color:var(--muted)}
+  .maplibregl-ctrl-attrib a{color:var(--muted)!important}
   @media (prefers-color-scheme: dark){
-    .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) saturate(.45) brightness(.9) contrast(.9)}
+    .maplibregl-ctrl-group .maplibregl-ctrl-icon,.maplibregl-ctrl-attrib-button{filter:invert(1)}
   }
-  .leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--panel);color:var(--ink)}
-  .leaflet-popup-content{margin:12px 14px;font-size:12.5px;line-height:1.45}
-  .leaflet-container a.leaflet-popup-close-button{color:var(--muted)}
-  .leaflet-control-attribution{background:color-mix(in srgb,var(--panel) 80%,transparent)!important;color:var(--muted)}
-  .leaflet-control-attribution a{color:var(--muted)}
-  .leaflet-bar a{background:var(--panel);color:var(--ink);border-color:var(--line)}
-  .pin{position:relative;transform:translate(-50%,-50%);border-radius:999px;color:#fff;font-weight:700;
-    font-size:11px;text-align:center;line-height:20px;height:20px;box-shadow:0 1px 4px rgba(0,0,0,.35);
-    white-space:nowrap;padding:0 6px;border:1.5px solid rgba(255,255,255,.9)}
-  .pin.afil,.punto.afil{border-style:dashed}
-  .punto{width:12px;height:12px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4)}
-  .legend{background:var(--panel);color:var(--ink);padding:8px 10px;border-radius:10px;box-shadow:var(--shadow);font-size:12px}
+  /* punto de partida, origen y destino */
+  .marca{width:18px;height:18px;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.45);cursor:pointer}
+  .legend{position:absolute;z-index:2;right:10px;bottom:34px;background:var(--panel);color:var(--ink);padding:8px 10px;
+    border-radius:10px;box-shadow:var(--shadow);font-size:12px;pointer-events:none}
   .legend div{display:flex;align-items:center;gap:6px;margin:2px 0}
+  .legend .aro{width:10px;height:10px;border-radius:50%;display:inline-block;background:#fff;box-sizing:border-box}
   .picking{position:absolute;z-index:1000;top:10px;left:50%;transform:translateX(-50%);
     background:var(--accent);color:var(--panel);padding:7px 14px;border-radius:999px;
     font-size:13px;font-weight:600;box-shadow:var(--shadow);white-space:nowrap}
@@ -351,11 +357,12 @@
   </aside>
   <main>
     <div id="map"></div>
+    <div class="legend" id="leyenda"></div>
     <div class="picking" id="picking" hidden></div>
   </main>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
 <script>
   // data.js cambia varias veces al dia. Sin versionar, el navegador servia datos
   // viejos junto a un index.html nuevo (y con otro numero de columnas).
@@ -397,7 +404,6 @@ window.iniciarApp = function(){
   var ZONA  = {L:'Lima', K:'Callao'};
   var KM_POR_GALON = 38;   // rendimiento supuesto para costear el viaje
   var FACTOR_VIA = 1.35;   // linea recta -> distancia por calle, aproximado
-  var ZOOM_ETIQUETAS = 13; // desde este zoom todos los pines muestran su precio
   var LIMA = {lat:-12.06, lon:-77.04};
   // oeste, sur, este, norte: Lima Metropolitana + Callao
   var BBOX = {o:-77.25, s:-12.55, e:-76.6, n:-11.7};
@@ -607,67 +613,145 @@ window.iniciarApp = function(){
   textoMeta();
 
   // ---------------- mapa ----------------
-  var map = L.map('map', {zoomControl: !('ontouchstart' in window)}).setView([LIMA.lat, LIMA.lon], 11);
-  // Teselas estandar de OSM. CARTO exige API key desde 2026, asi que el modo oscuro se logra
-  // con un filtro CSS sobre la capa base (ver .leaflet-tile-pane en el estilo); de dia se
-  // desatura un poco para que resalten los pines de precio.
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom:19, attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-  }).addTo(map);
+  // MapLibre + OpenFreeMap: mapa vectorial gratis y sin clave, con estilo claro (Positron)
+  // y oscuro de verdad. Los grifos son una capa GeoJSON que dibuja la GPU; las etiquetas de
+  // precio no se enciman: MapLibre oculta las que chocan y deja primero las destacadas y
+  // las mas baratas (symbol-sort-key). Antes cada filtro rehacia cientos de marcadores DOM.
+  var oscuro = window.matchMedia('(prefers-color-scheme: dark)');
+  var estiloMapa = function(){ return 'https://tiles.openfreemap.org/styles/' + (oscuro.matches ? 'dark' : 'positron'); };
+  var map = new maplibregl.Map({
+    container:'map', style:estiloMapa(), center:[LIMA.lon, LIMA.lat], zoom:10, maxZoom:18,
+    attributionControl:{compact:true}, dragRotate:false, pitchWithRotate:false, touchPitch:false
+  });
+  map.touchZoomRotate.disableRotation();
+  if (!('ontouchstart' in window)) map.addControl(new maplibregl.NavigationControl({showCompass:false}), 'top-left');
+  if (oscuro.addEventListener) oscuro.addEventListener('change', function(){ map.setStyle(estiloMapa()); });
   window.__map = map;   // handle para depurar desde la consola
-  var capaGrifos = L.layerGroup().addTo(map);
-  var capaRuta = L.layerGroup().addTo(map);
-  var marcadores = {};
-  var pines = {destacar:{}, etiquetar:{}};
 
-  var leyenda = L.control({position:'bottomright'});
-  leyenda.onAdd = function(){
-    var d = L.DomUtil.create('div','legend');
-    var punto = function(c){ return '<span style="width:10px;height:10px;border-radius:50%;background:' +
-      c + ';display:inline-block"></span> '; };
-    d.innerHTML = Object.keys(BANDERAS).map(function(k){
-        return '<div>' + punto(BANDERAS[k].color) + BANDERAS[k].nombre + '</div>';
-      }).join('') +
-      '<div style="opacity:.7;margin-top:4px">Borde punteado: afiliada.<br>Acércate para ver todos los precios.</div>';
-    return d;
-  };
-  leyenda.addTo(map);
+  var vacio = function(){ return {type:'FeatureCollection', features:[]}; };
+  var capas = {grifos: vacio(), ruta: vacio(), radio: vacio()};
+  // guarda los datos y, si el estilo ya cargo, los pinta; si no, se pintan al montar
+  function ponerCapa(id, fc){ capas[id] = fc; var src = map.getSource(id); if (src) src.setData(fc); }
 
-  // Lejos, un punto de color; cerca (o si está en la lista de resultados), el precio.
-  // Así la vista de ciudad no es una pila ilegible de 199 etiquetas encimadas.
-  function icono(e){
-    var dest = !!pines.destacar[e.i];
-    var etiq = dest || pines.etiquetar[e.i] || map.getZoom() >= ZOOM_ETIQUETAS;
-    if (!etiq) {
-      return L.divIcon({className:'', iconSize:[12,12], iconAnchor:[6,6],
-        html:'<div class="punto'+(e.afiliada?' afil':'')+'" style="background:'+colorDe(e)+'"></div>'});
-    }
-    return L.divIcon({className:'', iconSize:null,
-      html:'<div class="pin'+(e.afiliada?' afil':'')+'" style="background:'+colorDe(e)+
-           (dest?';outline:3px solid #0f8a4a':'')+'">'+fin(e).toFixed(2)+'</div>'});
+  // Pildoras de precio: una imagen estirable por variante (color de marca, afiliada,
+  // destacada). MapLibre la ajusta al texto con icon-text-fit.
+  function pildora(fondo, borde, grosor){
+    var W = 72, H = 40, r = 18, c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    var g = c.getContext('2d'), m = grosor / 2 + 1;
+    g.beginPath();
+    g.roundRect(m, m, W - 2*m, H - 2*m, r);
+    g.fillStyle = fondo; g.fill();
+    g.lineWidth = grosor; g.strokeStyle = borde; g.stroke();
+    return {img: g.getImageData(0, 0, W, H),
+            opts: {pixelRatio:2, stretchX:[[20, 52]], stretchY:[[18, 22]], content:[14, 6, 58, 34]}};
   }
-  function prioridad(e){ return pines.destacar[e.i] ? 1000 : pines.etiquetar[e.i] ? 500 : 0; }
+  function montarCapas(){
+    if (map.getSource('grifos')) return;
+    Object.keys(BANDERAS).forEach(function(k){
+      var col = BANDERAS[k].color;
+      [['p-', pildora(col, '#ffffff', 2.5)], ['a-', pildora('#ffffff', col, 4)],
+       ['d-', pildora(col, '#0f8a4a', 6)]].forEach(function(v){
+        if (!map.hasImage(v[0] + k)) map.addImage(v[0] + k, v[1].img, v[1].opts);
+      });
+    });
+    ['grifos','ruta','radio'].forEach(function(id){ map.addSource(id, {type:'geojson', data:capas[id]}); });
+    map.addLayer({id:'radio-relleno', type:'fill', source:'radio', paint:{'fill-color':'#0f8a4a', 'fill-opacity':0.06}});
+    map.addLayer({id:'radio-borde', type:'line', source:'radio', paint:{'line-color':'#0f8a4a', 'line-width':1.5, 'line-opacity':0.7}});
+    map.addLayer({id:'ruta-linea', type:'line', source:'ruta', layout:{'line-cap':'round', 'line-join':'round'},
+      paint:{'line-color':'#1a73e8', 'line-width':['interpolate',['linear'],['zoom'],10,4,15,7], 'line-opacity':0.7}});
+    map.addLayer({id:'grifos-punto', type:'circle', source:'grifos',
+      layout:{'circle-sort-key':['-', 0, ['get','orden']]},
+      paint:{
+        'circle-radius':['interpolate',['linear'],['zoom'],9,3.5,12,5.5,15,8],
+        'circle-color':['case',['get','afil'],'#ffffff',['get','color']],
+        'circle-stroke-color':['case',['get','dest'],'#0f8a4a',['get','afil'],['get','color'],'#ffffff'],
+        'circle-stroke-width':['case',['get','dest'],3,['get','afil'],2.5,1.5],
+        'circle-opacity':['case',['get','tenue'],0.35,1],
+        'circle-stroke-opacity':['case',['get','tenue'],0.35,1]
+      }});
+    map.addLayer({id:'grifos-precio', type:'symbol', source:'grifos', filter:['!',['get','tenue']],
+      layout:{
+        'text-field':['get','precio'], 'text-font':['Noto Sans Bold'], 'text-size':11.5,
+        'text-anchor':'bottom', 'text-offset':[0,-0.9],
+        'icon-image':['get','pildora'], 'icon-text-fit':'both', 'icon-text-fit-padding':[1,3,1,3],
+        'icon-anchor':'bottom', 'icon-offset':[0,-6],
+        'symbol-sort-key':['get','orden'], 'symbol-z-order':'auto',
+        'text-padding':1
+      },
+      // de lejos solo los prioritarios (top 10 o resultados); desde zoom 12, todos los que quepan
+      // afiliada: pildora blanca con borde de marca y texto oscuro; destacada o propia: texto blanco
+      paint:{'text-color':['case',['all',['get','afil'],['!',['get','dest']]],'#14171c','#ffffff'],
+        'text-opacity':['step',['zoom'],['case',['get','etiq'],1,0],12,1],
+        'icon-opacity':['step',['zoom'],['case',['get','etiq'],1,0],12,1]}});
+    ['grifos-punto','grifos-precio'].forEach(function(id){
+      map.on('click', id, function(ev){
+        if (modoPin || !ev.features.length) return;
+        abrirPopup(estaciones[ev.features[0].properties.i]);
+      });
+      map.on('mouseenter', id, function(){ if (!modoPin) map.getCanvas().style.cursor = 'pointer'; });
+      map.on('mouseleave', id, function(){ if (!modoPin) map.getCanvas().style.cursor = ''; });
+    });
+  }
+  map.on('style.load', montarCapas);   // tambien al cambiar entre claro y oscuro
+  // el estilo oscuro pide un patron ("wood-pattern") que su sprite no trae: uno transparente
+  map.on('styleimagemissing', function(ev){
+    if (!map.hasImage(ev.id)) map.addImage(ev.id, {width:1, height:1, data:new Uint8Array(4)});
+  });
+
+  $('leyenda').innerHTML = Object.keys(BANDERAS).map(function(k){
+      return '<div><span style="width:10px;height:10px;border-radius:50%;display:inline-block;background:' +
+        BANDERAS[k].color + '"></span> ' + BANDERAS[k].nombre + '</div>';
+    }).join('') +
+    '<div><span class="aro" style="border:2.5px solid ' + BANDERAS.primax.color + '"></span> afiliada</div>' +
+    '<div style="opacity:.7;margin-top:4px">Acércate para ver más precios.</div>';
+
+  var pines = {destacar:{}, etiquetar:{}};
   function popup(e){
     return '<b>'+titulo(e)+'</b><br>'+operador(e)+esc(e.dir)+'<br>'+esc(e.distrito)+(e.distrito?', ':'')+ZONA[e.z]+
       '<br>'+nombreProducto()+' — lista S/ '+lista(e).toFixed(2)+
       ' &nbsp; <b>con descuento: S/ '+fin(e).toFixed(2)+'</b><br>'+ tendGrifo(e) + ' ' + insignias(e) +
-      '<small>Código Osinergmin '+e.cod+'</small>'+ enlaces(e);
+      '<br><small>Código Osinergmin '+e.cod+'</small>'+ enlaces(e);
+  }
+  var popupAbierto = null;
+  function abrirPopup(e){
+    if (popupAbierto) popupAbierto.remove();
+    popupAbierto = new maplibregl.Popup({maxWidth:'290px', offset:12, focusAfterOpen:false})
+      .setLngLat([e.lon, e.lat]).setHTML(popup(e)).addTo(map);
   }
   function aConjunto(arr){ var o = {}; (arr||[]).forEach(function(i){ o[i] = true; }); return o; }
-  function dibujar(destacar, etiquetar){
+  // destacar: los 3 primeros (aro verde); etiquetar: los que tienen prioridad de precio.
+  // foco: en una busqueda (cerca o ruta), el resto de grifos queda tenue y sin precio.
+  function dibujar(destacar, etiquetar, foco){
     pines.destacar = aConjunto(destacar);
     pines.etiquetar = aConjunto(etiquetar || destacar);
-    capaGrifos.clearLayers(); marcadores = {};
-    estaciones.filter(visible).forEach(function(e){
-      var m = L.marker([e.lat, e.lon], {icon: icono(e), zIndexOffset: prioridad(e)}).bindPopup(popup(e));
-      marcadores[e.i] = m; capaGrifos.addLayer(m);
-    });
+    var hayFoco = !!foco;
+    ponerCapa('grifos', {type:'FeatureCollection', features: estaciones.filter(visible).map(function(e){
+      var dest = !!pines.destacar[e.i], etiq = !!pines.etiquetar[e.i], p = fin(e);
+      var variante = dest ? 'd-' : e.afiliada ? 'a-' : 'p-';
+      return {type:'Feature', geometry:{type:'Point', coordinates:[e.lon, e.lat]},
+        properties:{i:e.i, color:colorDe(e), afil:e.afiliada, dest:dest, etiq:etiq, tenue: hayFoco && !etiq,
+          precio:p.toFixed(2), pildora: variante + e.b,
+          // menor = mas prioridad para mostrar su etiqueta
+          orden:(dest ? 0 : etiq ? 100 : 200) + p}};
+    })});
   }
-  // al hacer zoom solo cambia el ícono; reconstruir cerraría el popup abierto
-  map.on('zoomend', function(){
-    Object.keys(marcadores).forEach(function(i){ marcadores[i].setIcon(icono(estaciones[i])); });
-  });
-  window.addEventListener('resize', function(){ map.invalidateSize(); });
+
+  // encuadra el mapa en una lista de [lat, lon]
+  function encuadrar(pts, relleno){
+    var b = new maplibregl.LngLatBounds();
+    pts.forEach(function(p){ b.extend([p[1], p[0]]); });
+    map.fitBounds(b, {padding: relleno == null ? 40 : relleno, animate:false, maxZoom:16});
+  }
+  // poligono de un circulo de radio r metros, para el area de "cerca de mi"
+  function circulo(lat, lon, r){
+    var pts = [], kLat = r / 110540, kLon = r / (111320 * Math.cos(lat * Math.PI / 180));
+    for (var k = 0; k <= 64; k++) {
+      var a = k / 64 * 2 * Math.PI;
+      pts.push([lon + kLon * Math.cos(a), lat + kLat * Math.sin(a)]);
+    }
+    return {type:'FeatureCollection', features:[{type:'Feature', geometry:{type:'Polygon', coordinates:[pts]}}]};
+  }
 
   // ---------------- geometría ----------------
   function distM(a, b){
@@ -797,15 +881,19 @@ window.iniciarApp = function(){
 
   function quitarPunto(cual){
     puntos[cual] = null;
-    if (pinesUI[cual]) { capaRuta.removeLayer(pinesUI[cual]); delete pinesUI[cual]; }
+    if (pinesUI[cual]) { pinesUI[cual].remove(); delete pinesUI[cual]; }
   }
   function ponerPunto(cual, lat, lon, label, escribir){
     puntos[cual] = {lat:lat, lon:lon, label:label || (lat.toFixed(4)+', '+lon.toFixed(4))};
-    if (pinesUI[cual]) capaRuta.removeLayer(pinesUI[cual]);
-    var color = cual === 'B' ? '#c0392b' : '#0f8a4a';
-    pinesUI[cual] = L.circleMarker([lat,lon], {radius:9, weight:3, color:'#fff', fillColor:color, fillOpacity:1})
-      .bindPopup((cual==='B'?'B — destino':(cual==='A'?'A — origen':'Punto de partida'))+'<br>'+esc(puntos[cual].label))
-      .addTo(capaRuta);
+    if (pinesUI[cual]) pinesUI[cual].remove();
+    var el = document.createElement('div');
+    el.className = 'marca';
+    el.style.background = cual === 'B' ? '#c0392b' : '#0f8a4a';
+    pinesUI[cual] = new maplibregl.Marker({element:el})
+      .setLngLat([lon, lat])
+      .setPopup(new maplibregl.Popup({offset:12, focusAfterOpen:false}).setHTML(
+        (cual==='B'?'B — destino':(cual==='A'?'A — origen':'Punto de partida'))+'<br>'+esc(puntos[cual].label)))
+      .addTo(map);
     if (escribir) $(ENTRADA[cual]).value = puntos[cual].label;
   }
   // cuando la ubicación viene de GPS o del mapa, se muestra primero algo provisional
@@ -920,14 +1008,14 @@ window.iniciarApp = function(){
     modoPin = cual;
     $('picking').hidden = false;
     $('picking').textContent = etiqueta + ' — toca el mapa';
-    map.getContainer().style.cursor = 'crosshair';
+    map.getCanvas().style.cursor = 'crosshair';
     if (esMovil()) window.scrollTo({top:0, behavior:'smooth'});
   }
   map.on('click', function(ev){
     if (!modoPin) return;
     var cual = modoPin;
-    modoPin = null; $('picking').hidden = true; map.getContainer().style.cursor = '';
-    ponerConDireccion(cual, ev.latlng.lat, ev.latlng.lng, 'Punto en el mapa');
+    modoPin = null; $('picking').hidden = true; map.getCanvas().style.cursor = '';
+    ponerConDireccion(cual, ev.lngLat.lat, ev.lngLat.lng, 'Punto en el mapa');
     trasFijar(cual);
   });
 
@@ -937,7 +1025,7 @@ window.iniciarApp = function(){
     navigator.geolocation.getCurrentPosition(function(p){
       boton.textContent = t; boton.disabled = false;
       ponerConDireccion(cual, p.coords.latitude, p.coords.longitude, 'Mi ubicación');
-      map.setView([p.coords.latitude, p.coords.longitude], 14, {animate:false});
+      map.jumpTo({center:[p.coords.longitude, p.coords.latitude], zoom:13});
       trasFijar(cual);
     }, function(){
       boton.textContent = t; boton.disabled = false;
@@ -1017,8 +1105,8 @@ window.iniciarApp = function(){
   function activar(div, e){
     div.onclick = function(ev){
       if (ev.target.closest('.ir')) return;
-      map.setView([e.lat,e.lon], 16, {animate:false});
-      if (marcadores[e.i]) marcadores[e.i].openPopup();
+      map.jumpTo({center:[e.lon, e.lat], zoom:15});
+      abrirPopup(e);
       if (esMovil()) window.scrollTo({top:0, behavior:'smooth'});
     };
     div.onkeydown = function(ev){ if (ev.key === 'Enter' && ev.target === div) div.onclick(ev); };
@@ -1088,9 +1176,9 @@ window.iniciarApp = function(){
         return {e:e, dist:d, total: fin(e)*gal + ((kmVia*2)/KM_POR_GALON)*fin(e)};
       }).filter(function(c){ return c.dist <= radio; });
 
-      capaRuta.eachLayer(function(l){ if (l instanceof L.Circle) capaRuta.removeLayer(l); });
-      L.circle([pt.lat,pt.lon], {radius:radio, color:'#0f8a4a', weight:1, fillOpacity:.05, interactive:false}).addTo(capaRuta);
-      map.fitBounds(L.latLng(pt.lat,pt.lon).toBounds(radio*2.2), {animate:false});
+      var area = circulo(pt.lat, pt.lon, radio);
+      ponerCapa('radio', area);
+      encuadrar(area.features[0].geometry.coordinates[0].map(function(c){ return [c[1], c[0]]; }), 20);
 
       var cont = $('lista'); cont.innerHTML = '';
       if (!cand.length){
@@ -1143,20 +1231,57 @@ window.iniciarApp = function(){
         cont.appendChild(tarjeta(c.e, tags, k===0));
       });
 
-      dibujar(arr.slice(0,3).map(function(c){ return c.e.i; }), cand.map(function(c){ return c.e.i; }));
+      dibujar(arr.slice(0,3).map(function(c){ return c.e.i; }), cand.map(function(c){ return c.e.i; }), true);
     }).catch(function(err){ $('errC').textContent = err.message; });
   }
 
   // ---------------- buscar en la ruta ----------------
-  function ruta(a, b){
+  // Rutas: OSRM primero (rapido, pero es un servidor de demostracion sin garantias) y, si
+  // falla o tarda, Valhalla de FOSSGIS (la comunidad OSM alemana). Ambos gratis y sin clave.
+  function conTiempo(promesa, ms){
+    return Promise.race([promesa, new Promise(function(_, no){
+      setTimeout(function(){ no(new Error('tiempo agotado')); }, ms);
+    })]);
+  }
+  function rutaOSRM(a, b){
     var url = 'https://router.project-osrm.org/route/v1/driving/' +
               a.lon+','+a.lat+';'+b.lon+','+b.lat + '?overview=full&geometries=geojson';
     return fetch(url).then(function(r){ return r.json(); }).then(function(j){
-      if (!j.routes || !j.routes.length) throw new Error('No pude trazar la ruta entre esos puntos.');
+      if (!j.routes || !j.routes.length) throw new Error('OSRM sin ruta');
       return { linea: j.routes[0].geometry.coordinates.map(function(c){ return [c[1], c[0]]; }),
-               km: j.routes[0].distance/1000, min: j.routes[0].duration/60 };
+               km: j.routes[0].distance/1000, min: j.routes[0].duration/60, fuente:'OSRM' };
     });
   }
+  // polyline codificado de Valhalla (precision 6) -> [[lat, lon], ...]
+  function decodificar(txt, precision){
+    var f = Math.pow(10, precision || 6), i = 0, lat = 0, lon = 0, out = [];
+    while (i < txt.length) {
+      [0, 1].forEach(function(eje){
+        var b, res = 0, sh = 0;
+        do { b = txt.charCodeAt(i++) - 63; res |= (b & 0x1f) << sh; sh += 5; } while (b >= 0x20);
+        var d = (res & 1) ? ~(res >> 1) : (res >> 1);
+        if (eje === 0) lat += d; else lon += d;
+      });
+      out.push([lat / f, lon / f]);
+    }
+    return out;
+  }
+  function rutaValhalla(a, b){
+    var q = {locations:[{lat:a.lat, lon:a.lon}, {lat:b.lat, lon:b.lon}], costing:'auto', units:'kilometers'};
+    return fetch('https://valhalla1.openstreetmap.de/route?json=' + encodeURIComponent(JSON.stringify(q)))
+      .then(function(r){ return r.json(); }).then(function(j){
+        if (!j.trip || !j.trip.legs) throw new Error('Valhalla sin ruta');
+        var linea = [];
+        j.trip.legs.forEach(function(l){ linea = linea.concat(decodificar(l.shape, 6)); });
+        return { linea: linea, km: j.trip.summary.length, min: j.trip.summary.time/60, fuente:'Valhalla' };
+      });
+  }
+  function ruta(a, b){
+    return conTiempo(rutaOSRM(a, b), 8000)
+      .catch(function(){ return conTiempo(rutaValhalla(a, b), 15000); })
+      .catch(function(){ throw new Error('No pude trazar la ruta: los dos servicios de rutas fallaron. Prueba en un rato.'); });
+  }
+
 
   function buscarRuta(){
     $('errR').textContent = '';
@@ -1167,9 +1292,9 @@ window.iniciarApp = function(){
     .then(function(){ return ruta(puntos.A, puntos.B); })
     .then(function(r){
       hayBusqueda = true;
-      capaRuta.eachLayer(function(l){ if (l instanceof L.Polyline && !(l instanceof L.CircleMarker)) capaRuta.removeLayer(l); });
-      L.polyline(r.linea, {color:'#1a73e8', weight:5, opacity:.55, interactive:false}).addTo(capaRuta);
-      map.fitBounds(L.latLngBounds(r.linea).pad(0.1), {animate:false});
+      ponerCapa('ruta', {type:'FeatureCollection', features:[{type:'Feature',
+        geometry:{type:'LineString', coordinates:r.linea.map(function(c){ return [c[1], c[0]]; })}}]});
+      encuadrar(r.linea, 50);
 
       var tope = +$('desvio').value || 600;
       var gal  = +$('galR').value || 10;
@@ -1187,7 +1312,8 @@ window.iniciarApp = function(){
       cand.sort(function(x,y){ return x.total - y.total; });
 
       var cont = $('lista'); cont.innerHTML = '';
-      cont.appendChild(nota('<b>Ruta:</b> ' + r.km.toFixed(1) + ' km · ' + Math.round(r.min) + ' min.'));
+      cont.appendChild(nota('<b>Ruta:</b> ' + r.km.toFixed(1) + ' km · ' + Math.round(r.min) + ' min' +
+        ' <span title="Servicio que trazó la ruta">(' + r.fuente + ')</span>.'));
       if (!cand.length){
         cont.appendChild(Object.assign(document.createElement('p'), {className:'err',
           textContent:'Ningún grifo a menos de ' + tope + ' m del camino. Sube el desvío máximo.'}));
@@ -1220,7 +1346,7 @@ window.iniciarApp = function(){
                 '<span class="tag">total S/ ' + c.total.toFixed(2) + '</span>';
         cont.appendChild(tarjeta(c.e, tags, k===0));
       });
-      dibujar(arr.slice(0,3).map(function(c){ return c.e.i; }), cand.map(function(c){ return c.e.i; }));
+      dibujar(arr.slice(0,3).map(function(c){ return c.e.i; }), cand.map(function(c){ return c.e.i; }), true);
     })
     .catch(function(e){ $('errR').textContent = e.message; })
     .finally(function(){ btn.disabled=false; btn.textContent='Buscar en la ruta'; });
@@ -1356,11 +1482,14 @@ window.iniciarApp = function(){
   };
 
   function limpiarTodo(){
-    capaRuta.clearLayers(); pinesUI = {}; puntos = {cerca:null, A:null, B:null};
+    Object.keys(pinesUI).forEach(function(k){ pinesUI[k].remove(); });
+    pinesUI = {}; puntos = {cerca:null, A:null, B:null};
+    ponerCapa('ruta', vacio()); ponerCapa('radio', vacio());
+    if (popupAbierto) popupAbierto.remove();
     ['cercaIn','oriIn','desIn'].forEach(function(id){ $(id).value=''; });
     $('errR').textContent=''; $('errC').textContent='';
     hayBusqueda = false;
-    rankingGeneral(); map.setView([LIMA.lat, LIMA.lon], 11, {animate:false});
+    rankingGeneral(); map.jumpTo({center:[LIMA.lon, LIMA.lat], zoom:10});
   }
   $('btnLimpiar').onclick = limpiarTodo;
 
