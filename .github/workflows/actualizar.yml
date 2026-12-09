@@ -27,6 +27,12 @@ jobs:
         with:
           node-version: '22'
 
+      # Letreros (Petroperú, Pecsa, afiliadas...) desde OpenStreetMap. Se refresca solo
+      # si tiene más de 7 días, y si Overpass falla se conserva el anterior: nunca rompe el cron.
+      - name: Letreros de independientes (OpenStreetMap)
+        run: node scripts/letreros.js
+        continue-on-error: true
+
       - name: Bajar datos de Facilito
         run: node scripts/actualizar.js
 

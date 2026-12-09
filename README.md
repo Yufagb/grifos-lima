@@ -1,4 +1,4 @@
-# Precios de combustible — Lima y Callao (Primax, Repsol y AVA)
+# Precios de combustible — Lima y Callao (Primax, Repsol, AVA, Petroperú y más)
 
 **App en vivo: https://yufagb.github.io/grifos-lima/**
 
@@ -30,8 +30,8 @@ aplicando tus descuentos de convenio.
 
 | Marca | Descuento aplicado |
 |---|---|
-| Primax / COESTI | S/ 1.00 por galón (deducido de tus últimos 4 consumos) |
-| Repsol | S/ 3.00 por galón |
+| Primax (solo COESTI) | S/ 1.00 por galón (deducido de tus últimos 4 consumos) |
+| Repsol (solo Repsol Comercial) | S/ 3.00 por galón |
 | AVA | S/ 0.00 — sin convenio (ver promociones abajo) |
 
 ### AVA no tiene convenio, pero sí promociones
@@ -48,7 +48,37 @@ permanente como el tuyo en Primax o Repsol, pero sí campañas:
 En la app, el campo *AVA* de **Ajustes** viene en 0.00; ponle 2.00 si vas a pagar con PLIN.
 Aun así, con los precios actuales AVA queda cara: mediana de Premium S/ 23.99 de lista, contra
 S/ 22.89 de Primax y S/ 24.49 de Repsol. Con PLIN baja a S/ 21.99, todavía por encima de lo que
-pagas en Repsol (S/ 21.49) con tu convenio.
+pagas en Repsol (S/ 21.49) con tu convenio. Son cifras de setiembre de 2026: la sección
+*Comparar marcas* de la app da las de hoy.
+
+### Petroperú, Pecsa y las afiliadas
+
+Facilito publica **la razón social del operador, no el letrero**. Petroperú no opera grifos en
+Lima: todas sus estaciones son de terceros con su bandera, así que en Facilito aparecen como
+«INVERSIONES XYZ S.A.C.», igual que un grifo sin marca. Lo mismo pasa con las **afiliadas** de
+Repsol y Primax: el letrero es de la marca, pero el operador es otro.
+
+`scripts/letreros.js` lo resuelve cruzando con **OpenStreetMap**, que sí guarda la marca de cada
+estación con sus coordenadas:
+
+- Baja de Overpass todas las estaciones (`amenity=fuel`) de Lima y Callao con su `brand`/`name`.
+- Cada punto de OSM se asigna **solo al grifo de Facilito más cercano a él**, y solo si está a
+  menos de 70 m. Si cerca de un grifo hay letreros de marcas distintas, se descarta por ambiguo.
+- Se aplica solo a independientes; en las cadenas manda el operador, que es dato oficial.
+- Se refresca una vez por semana y, si Overpass falla, se conserva el archivo anterior.
+
+Resultado al 09/12/2026: 280 independientes identificados (63 Petroperú, 73 Repsol afiliadas,
+78 Primax afiliadas, 43 Pecsa, 12 PetroAmérica…). Con Premium, **Petroperú tiene la mediana más
+baja** (S/ 19.49), por debajo de Repsol con tu convenio (S/ 19.99) y de Primax (S/ 20.99).
+
+OSM puede tener letreros viejos (un Pecsa rebautizado, por ejemplo): la app lo muestra como
+*letrero según OpenStreetMap*. Terpel se ignora porque dejó la venta minorista en Perú.
+
+Los convenios valen **solo en la red propia**: Primax en estaciones **COESTI** (el QR de convenio
+lo dice: «Aplica solo para estaciones de servicio de red propia (Coesti Primax)») y Repsol Más en
+**Repsol Comercial**. En las afiliadas, incluidas las 2 que Facilito marca como «Primax afiliada»,
+la app muestra el precio de lista con la etiqueta *afiliada: sin tu descuento*. *Comparar marcas*
+separa red propia y afiliadas. Hay un campo de descuento para Petroperú (viene en 0.00).
 
 ## Archivos
 
@@ -58,20 +88,23 @@ pagas en Repsol (S/ 21.49) con tu convenio.
   coordenadas y código Osinergmin de cada grifo.
 - `app/index.html` — mapa interactivo: todos los grifos con su precio, ranking, búsqueda
   alrededor y buscador de grifos sobre una ruta A → B.
+- `data/letreros.json` — letrero de cada independiente según OpenStreetMap (`scripts/letreros.js`).
 - `scripts/build.js` — regenera el CSV y el resumen comparativo.
+- `app/sw.js` — service worker: la app abre sin conexión con los últimos precios vistos.
 
 ## Uso
 
 Bajar precios frescos y regenerar todo:
 
 ```bash
-node scripts/actualizar.js && node scripts/build.js && node scripts/mymaps.js
+node scripts/letreros.js && node scripts/actualizar.js && node scripts/build.js && node scripts/mymaps.js && node scripts/historia.js
 ```
 
 `actualizar.js` no necesita navegador: `MapaAction.do` responde a un GET pelado, sin sesión
-ni reCAPTCHA. Por eso `.github/workflows/actualizar.yml` puede correrlo solo cada día.
+ni reCAPTCHA. Por eso `.github/workflows/actualizar.yml` puede correrlo solo cada 3 horas.
 
-Luego abre `app/index.html` en el navegador (funciona con doble clic, no necesita servidor).
+Luego `node scripts/serve.js` y abre http://localhost:5173/app/. También funciona abriendo
+`app/index.html` con doble clic, aunque así no hay modo sin conexión.
 
 En la app:
 
@@ -85,7 +118,10 @@ salta cuando entran grifos nuevos ni cuando una foto viene incompleta. Cada tarj
 además cuánto cambió ese grifo en 7 días. No predice nada: muestra hacia dónde vienen.
 
 **Se instala como app** — al agregarla a la pantalla de inicio queda con ícono y nombre
-propios, y recuerda tus elecciones (combustible, marcas, descuentos, galones, radio).
+propios, recuerda tus elecciones (combustible, marcas, descuentos, galones, radio) y abre sin
+conexión con los últimos precios que vio.
+
+**Comparar marcas** — mediana del precio con tus descuentos por bandera, en toda la ciudad.
 
 **Arriba, siempre a mano:** combustible (Premium / Regular / Diesel), marcas y **↻ Actualizar**,
 que consulta Facilito en vivo a través del Worker de Cloudflare.
@@ -111,10 +147,11 @@ desvío ida y vuelta). Etiquetas: *precio más bajo*, *más cerca de B*, desvío
 zoom 13 aparecen todos. Evita la pila ilegible de cientos de etiquetas en la vista de ciudad.
 En el celular el mapa queda fijo arriba y la lista se desplaza por debajo.
 
-**Cadenas e independientes** — la app trae **todos los grifos** de Lima y Callao (unos 795).
-Por defecto muestra solo los de cadena (Primax, Repsol, AVA: unos 220), que operan con control de
-marca; el chip *Independientes* enciende el resto (unos 570). Las cifras cambian a medida que
-Osinergmin da de alta o de baja estaciones.
+**Cadenas e independientes** — la app trae **todos los grifos** de Lima y Callao (unos 720).
+Los chips son por **letrero**: Primax, Repsol y AVA (propias y afiliadas), Petroperú, Pecsa y
+*Otros* (sin letrero identificado). Por defecto se ven Primax, Repsol, AVA y Petroperú. En el
+mapa, las afiliadas llevan borde punteado. Las cifras cambian a medida que Osinergmin da de alta
+o de baja estaciones.
 
 Un independiente aparece con su **razón social**, que es lo único que Facilito publica para
 identificarlo: ahí están los afiliados a Petroperú y a otras banderas, porque **Facilito no
@@ -122,7 +159,7 @@ publica la marca del letrero**, solo el operador.
 
 **Señal de precio atípico** — un grifo cuyo precio está más de 8 % por debajo de la mediana del
 mercado se marca con *precio muy por debajo del mercado*. No prueba nada, pero es la señal clásica
-de que algo no cuadra (menos octanaje, adulteración, surtidor descalibrado). Hoy son 6 grifos,
+de que algo no cuadra (menos octanaje, adulteración, surtidor descalibrado). En setiembre eran 6 grifos,
 todos independientes. Osinergmin **no publica sanciones ni resultados de calidad por grifo**:
 lo único que hay es la línea de denuncia 0800-41800.
 

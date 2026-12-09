@@ -147,6 +147,10 @@ function distritosGuardados() {
     console.log(`  geocodificacion inversa: ${ok} de ${pendientes.length} resueltos`);
   }
 
+  // letrero segun OpenStreetMap (scripts/letreros.js), solo para independientes
+  const rutaLetreros = path.join(ROOT, 'data', 'letreros.json');
+  const letreros = fs.existsSync(rutaLetreros) ? JSON.parse(fs.readFileSync(rutaLetreros, 'utf8')) : {};
+
   const sinDistrito = [];
   const filas = puntos.map(p => {
     const cod = p.codigoOsinergmin;
@@ -155,24 +159,28 @@ function distritosGuardados() {
       cod, marca(p.unidad), zonaDe[cod] || 'L', distrito[cod] || '',
       limpiar(p.direccion), +p.latitud, +p.longitud,
       precio(p, /GASOHOL REGULAR/i), precio(p, /GASOHOL PREMIUM/i), precio(p, /Diesel/i),
-      limpiar(p.unidad)
+      limpiar(p.unidad),
+      marca(p.unidad) === 'I' ? (letreros[cod] || '') : ''
     ];
   }).sort((a, b) => (a[8] ?? 99) - (b[8] ?? 99));
 
   const hoy = new Date().toISOString().slice(0, 10);
+  const conLetrero = filas.filter(f => f[11]).length;
   const porMarca = filas.reduce((o, f) => { o[f[1]] = (o[f[1]] || 0) + 1; return o; }, {});
 
   const cabecera = `// Grifos de Lima Metropolitana y Callao
 // Fuente: Osinergmin Facilito, endpoint MapaAction.do?method=mostrarMapa (variable listaPuntos).
 // Coordenadas, precios y distritos OFICIALES del propio Osinergmin. Consultado ${hoy}.
-// [codigo, marca, zona, distrito, direccion, lat, lon, regular, premium, diesel, razonSocial]
+// [codigo, marca, zona, distrito, direccion, lat, lon, regular, premium, diesel, razonSocial, letrero]
 // marca: C = COESTI (Primax operada), P = Primax afiliada, R = Repsol Comercial,
 //        A = AVA (Global Fuel), I = independiente / sin cadena identificable.
 //        Facilito publica la razon social, no el letrero: un "I" puede tener bandera de marca.
+// letrero: bandera de un independiente segun OpenStreetMap (Petroperú, Pecsa, Repsol...),
+//        "" si no se pudo identificar. Ver scripts/letreros.js.
 // zona:  L = Lima Metropolitana, K = Callao.   Precio null = producto no reportado.
 window.FUENTE = "Osinergmin - Facilito (facilito.gob.pe)";
 window.FECHA = "${hoy}";
-window.DESCUENTOS = { C: 1.00, P: 1.00, R: 3.00, A: 0.00, I: 0.00 };
+window.DESCUENTOS = { C: 1.00, P: 0.00, R: 3.00, A: 0.00, I: 0.00 };  // convenios: solo red propia (COESTI, Repsol Comercial)
 window.PRODUCTOS = [
   { id: 8, nombre: "Gasohol Premium" },
   { id: 7, nombre: "Gasohol Regular" },
@@ -186,6 +194,7 @@ window.PRODUCTOS = [
 
   console.log(`\nListo: ${filas.length} grifos, precios del ${hoy}`);
   console.log('  por marca:', JSON.stringify(porMarca));
+  console.log(`  independientes con letrero identificado: ${conLetrero}`);
   if (sinDistrito.length) {
     console.log(`\nAVISO — ${sinDistrito.length} sin distrito (no aparecieron en ninguna consulta distrital):`);
     sinDistrito.slice(0, 10).forEach(s => console.log('  ' + s));

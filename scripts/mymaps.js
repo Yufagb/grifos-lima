@@ -17,6 +17,8 @@ const arg = (process.argv[2] || 'premium').toLowerCase();
 const COL = arg === 'regular' ? REGULAR : arg === 'diesel' ? DIESEL : PREMIUM;
 const ETIQUETA = COL === REGULAR ? 'Regular' : COL === DIESEL ? 'Diesel' : 'Premium';
 
+// un independiente con letrero conocido (segun OSM) se muestra con su bandera
+const marcaDe = r => r[1] === 'I' && r[11] ? r[11] + ' (independiente)' : MARCA[r[1]];
 const precio = (r, c) => (r[c] == null ? '' : r[c].toFixed(2));
 const conDesc = (r, c) => (r[c] == null ? '' : (r[c] - DESCUENTOS[r[1]]).toFixed(2));
 
@@ -24,12 +26,12 @@ const rows = DATA
   .filter(r => r[COL] != null)
   .map(r => ({
     // My Maps usa la primera columna como título del pin si no eliges otra
-    Nombre: MARCA[r[1]] + ' S/ ' + conDesc(r, COL),
+    Nombre: marcaDe(r) + ' S/ ' + conDesc(r, COL),
     // My Maps detecta el rol por el nombre: en español confunde ambas con latitud
     // (la longitud de Lima, -77, tambien es una latitud valida). En ingles no falla.
     Latitude: r[5],
     Longitude: r[6],
-    Marca: MARCA[r[1]],
+    Marca: marcaDe(r),
     Distrito: r[3],
     Zona: ZONA[r[2]],
     Direccion: r[4],

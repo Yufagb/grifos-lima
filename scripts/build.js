@@ -16,6 +16,7 @@ const PREMIUM = 8, REGULAR = 7, DIESEL = 9;
 const rows = DATA
   .map(r => ({
     cod: r[0], m: r[1], z: r[2], distrito: r[3], dir: r[4], lat: r[5], lon: r[6], razon: r[10] || '',
+    letrero: r[11] || '',
     regular: r[REGULAR], premium: r[PREMIUM], diesel: r[DIESEL],
     final: r[PREMIUM] == null ? null : +(r[PREMIUM] - DESCUENTOS[r[1]]).toFixed(2)
   }))
@@ -23,9 +24,9 @@ const rows = DATA
   .sort((a, b) => a.final - b.final);
 
 const q = s => '"' + String(s == null ? '' : s).replace(/"/g, '""') + '"';
-const csv = ['codigo_osinergmin,marca,razon_social,zona,distrito,direccion,lat,lon,premium_lista,descuento,premium_final,regular_lista,diesel_lista']
+const csv = ['codigo_osinergmin,marca,letrero_osm,razon_social,zona,distrito,direccion,lat,lon,premium_lista,descuento,premium_final,regular_lista,diesel_lista']
   .concat(rows.map(r => [
-    r.cod, MARCA[r.m], r.razon, ZONA[r.z], r.distrito, r.dir, r.lat, r.lon,
+    r.cod, MARCA[r.m], r.letrero, r.razon, ZONA[r.z], r.distrito, r.dir, r.lat, r.lon,
     r.premium, DESCUENTOS[r.m], r.final, r.regular, r.diesel
   ].map(q).join(',')))
   .join('\n');
@@ -42,9 +43,12 @@ const stat = arr => {
 };
 // tres cadenas: antes se agrupaba "todo lo que no es Repsol" y AVA caia dentro de Primax
 const GRUPOS = [
-  { nombre: 'Primax', filtro: r => r.m === 'C' || r.m === 'P', dsc: DESCUENTOS.C },
+  { nombre: 'COESTI', filtro: r => r.m === 'C', dsc: DESCUENTOS.C },
+  { nombre: 'Px afil', filtro: r => r.m === 'P' || (r.m === 'I' && r.letrero === 'Primax'), dsc: 0 },
   { nombre: 'Repsol', filtro: r => r.m === 'R', dsc: DESCUENTOS.R },
+  { nombre: 'Rp afil', filtro: r => r.m === 'I' && r.letrero === 'Repsol', dsc: 0 },
   { nombre: 'AVA   ', filtro: r => r.m === 'A', dsc: DESCUENTOS.A },
+  { nombre: 'Petrop', filtro: r => r.letrero === 'Petroperú', dsc: 0 },
   { nombre: 'Indep.', filtro: r => r.m === 'I', dsc: DESCUENTOS.I }
 ];
 const promLista = arr => +(arr.reduce((s, r) => s + r.premium, 0) / arr.length).toFixed(2);
