@@ -2,13 +2,13 @@
 //  - Recursos fijos (manifest, iconos, Leaflet): primero la cache, y se refresca por detras.
 //  - La pagina y los datos (data.js, historia.js): primero la red; si no hay red, la ultima copia guardada.
 //    Llevan ?v= para saltarse la cache HTTP, asi que se buscan ignorando la query.
-//  - Todo lo demas (teselas del mapa, buscadores, OSRM, Facilito) pasa directo.
-const VERSION = 'grifos-v2';
+//  - Todo lo demas (mapa de OpenFreeMap, buscadores, OSRM, Facilito) pasa directo.
+const VERSION = 'grifos-v4';
 const APP = [
   './', 'index.html', 'manifest.webmanifest',
   'icons/icono-192.png', 'icons/icono-512.png', 'icons/apple-touch-icon.png',
-  'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css',
-  'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js'
+  'https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.css',
+  'https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.js'
 ];
 
 self.addEventListener('install', ev => {
@@ -21,7 +21,7 @@ self.addEventListener('activate', ev => {
     .then(() => self.clients.claim()));
 });
 
-const esDato = url => /\/data\/(data|historia)\.js$/.test(url.pathname);
+const esDato = url => /\/data\/(data|historia|distritos)\.js$/.test(url.pathname);
 const esApp = url => APP.some(a => new URL(a, self.registration.scope).href === url.href.split('?')[0]);
 
 self.addEventListener('fetch', ev => {

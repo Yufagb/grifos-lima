@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Grifos Lima y Callao — precios con tus descuentos</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23f26722'/%3E%3Ctext x='16' y='22' font-size='16' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='700'%3ES/%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.css">
 <style>
   :root{
     --bg:#f4f5f7; --panel:#fff; --ink:#14171c; --muted:#5d6673; --line:#e3e7ed; --soft:#eef0f3;
@@ -139,6 +139,20 @@
   details .cuerpo{padding:0 12px 12px}
   details.ajustes fieldset{margin-top:4px}
 
+  /* Alerta de precio */
+  .alerta{border:1.5px solid var(--good);background:color-mix(in srgb,var(--good) 10%,var(--panel));border-radius:var(--radius);
+    padding:10px 12px;margin-bottom:12px;font-size:12.5px;cursor:pointer}
+  .alerta b{color:var(--good)}
+
+  /* Zonas que evito */
+  .zonas-lista{max-height:230px;overflow-y:auto;margin-top:8px;padding-right:10px;display:grid;
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}
+  .zona{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--ink);margin:3px 0;cursor:pointer;min-width:0}
+  .zona input{accent-color:#c0392b;flex:none;margin:0}
+  .zona span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .zona small{color:var(--muted);font-size:10.5px;margin-left:auto;padding-left:4px}
+  .zona[hidden]{display:none}
+
   /* Comparar marcas: mediana con tus descuentos, la barra mas corta es la mas barata */
   .barras{display:grid;grid-template-columns:auto 1fr auto;gap:5px 8px;align-items:center;font-size:12px}
   .barras .nom{display:flex;align-items:center;gap:6px;white-space:nowrap}
@@ -168,24 +182,30 @@
   .tend.sube{color:var(--sube)} .tend.baja{color:var(--baja)}
   .ahorro{color:var(--good);font-weight:600}
 
-  .leaflet-container{background:var(--bg);font:inherit}
-  .leaflet-tile-pane{filter:saturate(.55) contrast(.95)}
+  /* MapLibre: popups, controles y atribucion con los colores del tema */
+  #map{background:var(--bg)}
+  .maplibregl-popup-content{background:var(--panel);color:var(--ink);border-radius:10px;padding:12px 26px 12px 14px;
+    box-shadow:var(--shadow);font-size:12.5px;line-height:1.45}
+  .maplibregl-popup-anchor-bottom .maplibregl-popup-tip,.maplibregl-popup-anchor-bottom-left .maplibregl-popup-tip,
+  .maplibregl-popup-anchor-bottom-right .maplibregl-popup-tip{border-top-color:var(--panel)}
+  .maplibregl-popup-anchor-top .maplibregl-popup-tip,.maplibregl-popup-anchor-top-left .maplibregl-popup-tip,
+  .maplibregl-popup-anchor-top-right .maplibregl-popup-tip{border-bottom-color:var(--panel)}
+  .maplibregl-popup-anchor-left .maplibregl-popup-tip{border-right-color:var(--panel)}
+  .maplibregl-popup-anchor-right .maplibregl-popup-tip{border-left-color:var(--panel)}
+  .maplibregl-popup-close-button{color:var(--muted);font-size:18px;padding:2px 8px}
+  .maplibregl-ctrl-group{background:var(--panel)!important;box-shadow:var(--shadow)!important}
+  .maplibregl-ctrl-group button+button{border-top-color:var(--line)!important}
+  .maplibregl-ctrl-attrib{background:color-mix(in srgb,var(--panel) 85%,transparent)!important;color:var(--muted)}
+  .maplibregl-ctrl-attrib a{color:var(--muted)!important}
   @media (prefers-color-scheme: dark){
-    .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) saturate(.45) brightness(.9) contrast(.9)}
+    .maplibregl-ctrl-group .maplibregl-ctrl-icon,.maplibregl-ctrl-attrib-button{filter:invert(1)}
   }
-  .leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--panel);color:var(--ink)}
-  .leaflet-popup-content{margin:12px 14px;font-size:12.5px;line-height:1.45}
-  .leaflet-container a.leaflet-popup-close-button{color:var(--muted)}
-  .leaflet-control-attribution{background:color-mix(in srgb,var(--panel) 80%,transparent)!important;color:var(--muted)}
-  .leaflet-control-attribution a{color:var(--muted)}
-  .leaflet-bar a{background:var(--panel);color:var(--ink);border-color:var(--line)}
-  .pin{position:relative;transform:translate(-50%,-50%);border-radius:999px;color:#fff;font-weight:700;
-    font-size:11px;text-align:center;line-height:20px;height:20px;box-shadow:0 1px 4px rgba(0,0,0,.35);
-    white-space:nowrap;padding:0 6px;border:1.5px solid rgba(255,255,255,.9)}
-  .pin.afil,.punto.afil{border-style:dashed}
-  .punto{width:12px;height:12px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4)}
-  .legend{background:var(--panel);color:var(--ink);padding:8px 10px;border-radius:10px;box-shadow:var(--shadow);font-size:12px}
+  /* punto de partida, origen y destino */
+  .marca{width:18px;height:18px;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.45);cursor:pointer}
+  .legend{position:absolute;z-index:2;right:10px;bottom:34px;background:var(--panel);color:var(--ink);padding:8px 10px;
+    border-radius:10px;box-shadow:var(--shadow);font-size:12px;pointer-events:none}
   .legend div{display:flex;align-items:center;gap:6px;margin:2px 0}
+  .legend .aro{width:10px;height:10px;border-radius:50%;display:inline-block;background:#fff;box-sizing:border-box}
   .picking{position:absolute;z-index:1000;top:10px;left:50%;transform:translateX(-50%);
     background:var(--accent);color:var(--panel);padding:7px 14px;border-radius:999px;
     font-size:13px;font-weight:600;box-shadow:var(--shadow);white-space:nowrap}
@@ -217,13 +237,21 @@
     <p class="hint" id="vivoEstado" hidden style="margin:-4px 0 10px"></p>
 
     <section class="hoy" id="hoy" hidden aria-live="polite"></section>
+    <div class="alerta" id="alertaBanner" hidden role="status"></div>
 
     <div class="rapida">
-      <select id="producto" aria-label="Combustible">
-        <option value="8" selected>Gasohol Premium</option>
-        <option value="7">Gasohol Regular</option>
-        <option value="9">Diesel B5 S-50 UV</option>
-      </select>
+      <div class="row">
+        <select id="producto" aria-label="Combustible" style="flex:2">
+          <option value="8" selected>Gasohol Premium</option>
+          <option value="7">Gasohol Regular</option>
+          <option value="9">Diesel B5 S-50 UV</option>
+        </select>
+        <select id="cuantos" aria-label="Cuántos grifos mostrar en la lista" title="Cuántos grifos mostrar en la lista">
+          <option value="5">Top 5</option><option value="10" selected>Top 10</option>
+          <option value="15">Top 15</option><option value="25">Top 25</option>
+          <option value="50">Top 50</option><option value="0">Todos</option>
+        </select>
+      </div>
       <div class="chips" role="group" aria-label="Marcas">
         <button type="button" class="chip" id="chipC" aria-pressed="true" style="--c:var(--primax)"><i></i>Primax</button>
         <button type="button" class="chip" id="chipR" aria-pressed="true" style="--c:var(--repsol)"><i></i>Repsol</button>
@@ -237,7 +265,22 @@
     <details class="marcas" id="marcas">
       <summary>Comparar marcas<small id="resumenMarcas"></small></summary>
       <div class="cuerpo"><div class="barras" id="barras"></div>
-        <p class="hint">Mediana del precio con tus descuentos, en toda Lima y Callao. Abajo, cuántos grifos.</p></div>
+        <p class="hint">Mediana del precio con tus descuentos en Lima y Callao, sin las zonas que evitas.
+          A la derecha, cuántos grifos.</p></div>
+    </details>
+
+    <details class="marcas" id="zonas">
+      <summary>Zonas que evito<small id="resumenZonas"></small></summary>
+      <div class="cuerpo">
+        <input type="text" id="zonaBuscar" placeholder="Buscar distrito" autocomplete="off" aria-label="Buscar distrito">
+        <div class="zonas-lista" id="zonasLista"></div>
+        <label class="check"><input type="checkbox" id="zonasNoche">
+          <span>Evitarlas <b>solo de noche</b> (7 p. m. a 6 a. m.). De día se muestran normal.</span></label>
+        <button type="button" class="mini" id="zonasNinguna" style="margin-top:8px">Quitar todas</button>
+        <p class="hint">Sus grifos no salen en la lista ni en el mapa, y la zona se ve rayada en rojo.
+          Se oculta un grifo si su distrito (según Facilito) está marcado o si cae dentro de la zona rayada.
+          También puedes tocar un distrito en el mapa para evitarlo o volver a mostrarlo.</p>
+      </div>
     </details>
 
     <div class="tabs" role="tablist">
@@ -325,6 +368,13 @@
             Su letrero se detecta cruzando con OpenStreetMap, así que puede haber alguno desactualizado.</p>
         </fieldset>
         <fieldset>
+          <legend>Alerta de precio</legend>
+          <label for="alerta">Avísame si hay grifos a este precio o menos (S/ con tus descuentos)</label>
+          <input type="number" id="alerta" step="0.01" inputmode="decimal" placeholder="Ej. 18.50">
+          <p class="hint">El aviso sale arriba al abrir la app, para el combustible elegido, sin contar tus zonas
+            evitadas. Avisos con la app cerrada necesitarían un servidor de notificaciones.</p>
+        </fieldset>
+        <fieldset>
           <legend>Rango de precio (con descuento)</legend>
           <div class="row">
             <div><label for="pMin">Desde S/</label><input type="number" id="pMin" step="0.1" inputmode="decimal"></div>
@@ -351,11 +401,12 @@
   </aside>
   <main>
     <div id="map"></div>
+    <div class="legend" id="leyenda"></div>
     <div class="picking" id="picking" hidden></div>
   </main>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
 <script>
   // data.js cambia varias veces al dia. Sin versionar, el navegador servia datos
   // viejos junto a un index.html nuevo (y con otro numero de columnas).
@@ -368,7 +419,13 @@
     s.onload = function(){
       var h = document.createElement('script');
       h.src = '../data/historia.js?v=' + v;
-      h.onload = h.onerror = function(){ window.iniciarApp(); };
+      // contornos de distritos (zonas que evitas): opcionales, como la historia
+      h.onload = h.onerror = function(){
+        var d = document.createElement('script');
+        d.src = '../data/distritos.js?v=' + v;
+        d.onload = d.onerror = function(){ window.iniciarApp(); };
+        document.head.appendChild(d);
+      };
       document.head.appendChild(h);
     };
     s.onerror = function(){
@@ -397,7 +454,6 @@ window.iniciarApp = function(){
   var ZONA  = {L:'Lima', K:'Callao'};
   var KM_POR_GALON = 38;   // rendimiento supuesto para costear el viaje
   var FACTOR_VIA = 1.35;   // linea recta -> distancia por calle, aproximado
-  var ZOOM_ETIQUETAS = 13; // desde este zoom todos los pines muestran su precio
   var LIMA = {lat:-12.06, lon:-77.04};
   // oeste, sur, este, norte: Lima Metropolitana + Callao
   var BBOX = {o:-77.25, s:-12.55, e:-76.6, n:-11.7};
@@ -425,6 +481,52 @@ window.iniciarApp = function(){
             texto: sinTildes(BANDERAS[b].nombre + ' ' + letrero + ' ' + (r[10]||'') + ' ' + r[4] + ' ' + r[3])};
   });
   var colorDe = function(e){ return BANDERAS[e.b].color; };
+
+  // ---------------- zonas que evito ----------------
+  // Distritos que el usuario no quiere ver. Un grifo se oculta si su distrito de Facilito
+  // esta marcado o si cae dentro del poligono de una zona marcada (asi coincide con lo rayado).
+  var GEO = window.DISTRITOS_GEO || null;
+  var EVITAR_POR_DEFECTO = ['SAN JUAN DE LURIGANCHO', 'CARABAYLLO', 'RIMAC', 'VILLA EL SALVADOR'];
+  var evitados = {};
+  EVITAR_POR_DEFECTO.forEach(function(d){ evitados[d] = true; });
+  function enAnillo(x, y, r){
+    var d = false;
+    for (var i = 0, j = r.length - 1; i < r.length; j = i++) {
+      if ((r[i][1] > y) !== (r[j][1] > y) && x < (r[j][0] - r[i][0]) * (y - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) d = !d;
+    }
+    return d;
+  }
+  function enPoligono(lon, lat, g){
+    return (g.type === 'Polygon' ? [g.coordinates] : g.coordinates).some(function(p){
+      return enAnillo(lon, lat, p[0]) && !p.slice(1).some(function(h){ return enAnillo(lon, lat, h); });
+    });
+  }
+  // caja de cada distrito para descartar rapido antes del punto-en-poligono
+  if (GEO) GEO.features.forEach(function(f){
+    var b = [180, 90, -180, -90];
+    (f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates).forEach(function(p){
+      p[0].forEach(function(c){ b[0] = Math.min(b[0], c[0]); b[1] = Math.min(b[1], c[1]); b[2] = Math.max(b[2], c[0]); b[3] = Math.max(b[3], c[1]); });
+    });
+    f.caja = b;
+  });
+  // distrito (feature) que contiene un punto, o null
+  function zonaEn(lon, lat, soloEvitadas){
+    if (!GEO) return null;
+    for (var k = 0; k < GEO.features.length; k++) {
+      var f = GEO.features[k], b = f.caja;
+      if (soloEvitadas && !evitados[f.properties.d]) continue;
+      if (lon < b[0] || lon > b[2] || lat < b[1] || lat > b[3]) continue;
+      if (enPoligono(lon, lat, f.geometry)) return f;
+    }
+    return null;
+  }
+  if (GEO) estaciones.forEach(function(e){ var f = zonaEn(e.lon, e.lat); e.poli = f ? f.properties.d : ''; });
+  // "solo de noche": las zonas se aplican de 7 p. m. a 6 a. m.
+  var soloNoche = false;
+  var zonasActivas = function(){ if (!soloNoche) return true; var h = new Date().getHours(); return h >= 19 || h < 6; };
+  var zonaEvitada = function(e){ return zonasActivas() && !!(evitados[e.distrito] || (e.poli && evitados[e.poli])); };
+  var listaEvitados = function(){ return Object.keys(evitados).filter(function(d){ return evitados[d]; }); };
+  var zonasVigentes = function(){ return zonasActivas() ? listaEvitados() : []; };
   var col = function(){ return +$('producto').value; };
   var nombreProducto = function(){ return $('producto').selectedOptions[0].text; };
 
@@ -532,13 +634,15 @@ window.iniciarApp = function(){
   }
 
   // ---------------- preferencias: que la app recuerde lo que elegiste ----------------
-  var PREFS = ['producto','dC','dR','dA','dE','galC','galR','radio','desvio','orden'];
+  var PREFS = ['producto','cuantos','alerta','dC','dR','dA','dE','galC','galR','radio','desvio','orden'];
   var CHIPS = ['chipC','chipR','chipA','chipE','chipS','chipI'];
   function guardarPrefs(){
     try {
       var o = {};
       PREFS.forEach(function(id){ if ($(id)) o[id] = $(id).value; });
       CHIPS.forEach(function(id){ o[id] = $(id).getAttribute('aria-pressed'); });
+      o.evitados = listaEvitados();
+      o.zonasNoche = soloNoche;
       localStorage.setItem('grifos.prefs', JSON.stringify(o));
     } catch (e) {}
   }
@@ -552,6 +656,8 @@ window.iniciarApp = function(){
         el.value = o[id];
       });
       CHIPS.forEach(function(id){ if (o[id] === 'true' || o[id] === 'false') $(id).setAttribute('aria-pressed', o[id]); });
+      if (Array.isArray(o.evitados)) { evitados = {}; o.evitados.forEach(function(d){ evitados[d] = true; }); }
+      soloNoche = o.zonasNoche === true; $('zonasNoche').checked = soloNoche;
     } catch (e) {}
   }
   var lista = function(e){ return e.precios[col()]; };
@@ -559,6 +665,7 @@ window.iniciarApp = function(){
   var marcaOn = function(e){ return $(BANDERAS[e.b].chip).getAttribute('aria-pressed') === 'true'; };
   var visible = function(e){
     if (!marcaOn(e)) return false;
+    if (zonaEvitada(e)) return false;
     if (lista(e) == null) return false;          // no reporta este combustible
     var lo = parseFloat($('pMin').value), hi = parseFloat($('pMax').value), p = fin(e);
     if (!isNaN(lo) && p < lo - 0.001) return false;
@@ -568,7 +675,7 @@ window.iniciarApp = function(){
 
   // El rango arranca en los extremos reales de los datos y se reajusta si cambian los descuentos.
   function rangoDatos(){
-    var ps = estaciones.filter(function(e){ return marcaOn(e) && lista(e) != null; }).map(fin);
+    var ps = estaciones.filter(function(e){ return marcaOn(e) && !zonaEvitada(e) && lista(e) != null; }).map(fin);
     if (!ps.length) return null;
     return {lo:+Math.min.apply(null, ps).toFixed(2), hi:+Math.max.apply(null, ps).toFixed(2)};
   }
@@ -607,67 +714,171 @@ window.iniciarApp = function(){
   textoMeta();
 
   // ---------------- mapa ----------------
-  var map = L.map('map', {zoomControl: !('ontouchstart' in window)}).setView([LIMA.lat, LIMA.lon], 11);
-  // Teselas estandar de OSM. CARTO exige API key desde 2026, asi que el modo oscuro se logra
-  // con un filtro CSS sobre la capa base (ver .leaflet-tile-pane en el estilo); de dia se
-  // desatura un poco para que resalten los pines de precio.
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom:19, attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-  }).addTo(map);
+  // MapLibre + OpenFreeMap: mapa vectorial gratis y sin clave, con estilo claro (Positron)
+  // y oscuro de verdad. Los grifos son una capa GeoJSON que dibuja la GPU; las etiquetas de
+  // precio no se enciman: MapLibre oculta las que chocan y deja primero las destacadas y
+  // las mas baratas (symbol-sort-key). Antes cada filtro rehacia cientos de marcadores DOM.
+  var oscuro = window.matchMedia('(prefers-color-scheme: dark)');
+  var estiloMapa = function(){ return 'https://tiles.openfreemap.org/styles/' + (oscuro.matches ? 'dark' : 'positron'); };
+  var map = new maplibregl.Map({
+    container:'map', style:estiloMapa(), center:[LIMA.lon, LIMA.lat], zoom:10, maxZoom:18,
+    attributionControl:{compact:true}, dragRotate:false, pitchWithRotate:false, touchPitch:false,
+    fadeDuration:0   // sin fundido de etiquetas: menos cuadros que redibujar al mover el mapa
+  });
+  map.touchZoomRotate.disableRotation();
+  if (!('ontouchstart' in window)) map.addControl(new maplibregl.NavigationControl({showCompass:false}), 'top-left');
+  if (oscuro.addEventListener) oscuro.addEventListener('change', function(){ map.setStyle(estiloMapa()); });
   window.__map = map;   // handle para depurar desde la consola
-  var capaGrifos = L.layerGroup().addTo(map);
-  var capaRuta = L.layerGroup().addTo(map);
-  var marcadores = {};
-  var pines = {destacar:{}, etiquetar:{}};
 
-  var leyenda = L.control({position:'bottomright'});
-  leyenda.onAdd = function(){
-    var d = L.DomUtil.create('div','legend');
-    var punto = function(c){ return '<span style="width:10px;height:10px;border-radius:50%;background:' +
-      c + ';display:inline-block"></span> '; };
-    d.innerHTML = Object.keys(BANDERAS).map(function(k){
-        return '<div>' + punto(BANDERAS[k].color) + BANDERAS[k].nombre + '</div>';
-      }).join('') +
-      '<div style="opacity:.7;margin-top:4px">Borde punteado: afiliada.<br>Acércate para ver todos los precios.</div>';
-    return d;
-  };
-  leyenda.addTo(map);
+  var vacio = function(){ return {type:'FeatureCollection', features:[]}; };
+  var capas = {grifos: vacio(), ruta: vacio(), radio: vacio()};
+  // guarda los datos y, si el estilo ya cargo, los pinta; si no, se pintan al montar
+  function ponerCapa(id, fc){ capas[id] = fc; var src = map.getSource(id); if (src) src.setData(fc); }
 
-  // Lejos, un punto de color; cerca (o si está en la lista de resultados), el precio.
-  // Así la vista de ciudad no es una pila ilegible de 199 etiquetas encimadas.
-  function icono(e){
-    var dest = !!pines.destacar[e.i];
-    var etiq = dest || pines.etiquetar[e.i] || map.getZoom() >= ZOOM_ETIQUETAS;
-    if (!etiq) {
-      return L.divIcon({className:'', iconSize:[12,12], iconAnchor:[6,6],
-        html:'<div class="punto'+(e.afiliada?' afil':'')+'" style="background:'+colorDe(e)+'"></div>'});
-    }
-    return L.divIcon({className:'', iconSize:null,
-      html:'<div class="pin'+(e.afiliada?' afil':'')+'" style="background:'+colorDe(e)+
-           (dest?';outline:3px solid #0f8a4a':'')+'">'+fin(e).toFixed(2)+'</div>'});
+  // Pildoras de precio: una imagen estirable por variante (color de marca, afiliada,
+  // destacada). MapLibre la ajusta al texto con icon-text-fit.
+  function pildora(fondo, borde, grosor){
+    var W = 72, H = 40, r = 18, c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    var g = c.getContext('2d'), m = grosor / 2 + 1;
+    g.beginPath();
+    g.roundRect(m, m, W - 2*m, H - 2*m, r);
+    g.fillStyle = fondo; g.fill();
+    g.lineWidth = grosor; g.strokeStyle = borde; g.stroke();
+    return {img: g.getImageData(0, 0, W, H),
+            opts: {pixelRatio:2, stretchX:[[20, 52]], stretchY:[[18, 22]], content:[14, 6, 58, 34]}};
   }
-  function prioridad(e){ return pines.destacar[e.i] ? 1000 : pines.etiquetar[e.i] ? 500 : 0; }
+  function montarCapas(){
+    if (map.getSource('grifos')) return;
+    Object.keys(BANDERAS).forEach(function(k){
+      var col = BANDERAS[k].color;
+      [['p-', pildora(col, '#ffffff', 2.5)], ['a-', pildora('#ffffff', col, 4)],
+       ['d-', pildora(col, '#0f8a4a', 6)]].forEach(function(v){
+        if (!map.hasImage(v[0] + k)) map.addImage(v[0] + k, v[1].img, v[1].opts);
+      });
+    });
+    ['grifos','ruta','radio'].forEach(function(id){ map.addSource(id, {type:'geojson', data:capas[id]}); });
+    if (GEO) {
+      // rayas rojas en diagonal para las zonas que evitas
+      if (!map.hasImage('rayas')) {
+        var c = document.createElement('canvas'); c.width = c.height = 16;
+        var g = c.getContext('2d');
+        g.strokeStyle = 'rgba(214,40,57,0.55)'; g.lineWidth = 2.2;
+        [[-16,16,16,-16],[0,16,16,0],[0,32,32,0]].forEach(function(l){ g.beginPath(); g.moveTo(l[0],l[1]); g.lineTo(l[2],l[3]); g.stroke(); });
+        map.addImage('rayas', g.getImageData(0, 0, 16, 16), {pixelRatio:1});
+      }
+      map.addSource('zonas', {type:'geojson', data:GEO});
+      map.addLayer({id:'zonas-relleno', type:'fill', source:'zonas', filter:filtroZonas(),
+        paint:{'fill-pattern':'rayas', 'fill-opacity':0.9}});
+      map.addLayer({id:'zonas-borde', type:'line', source:'zonas', filter:filtroZonas(),
+        paint:{'line-color':'#d62839', 'line-width':1.6, 'line-opacity':0.85, 'line-dasharray':[3,2]}});
+      map.addLayer({id:'zonas-nombre', type:'symbol', source:'zonas', filter:filtroZonas(), minzoom:10.5,
+        layout:{'text-field':['get','n'], 'text-font':['Noto Sans Bold'], 'text-size':12, 'symbol-placement':'point'},
+        paint:{'text-color':'#d62839', 'text-halo-color':oscuro.matches ? '#0f1216' : '#ffffff', 'text-halo-width':1.6}});
+    }
+    map.addLayer({id:'radio-relleno', type:'fill', source:'radio', paint:{'fill-color':'#0f8a4a', 'fill-opacity':0.06}});
+    map.addLayer({id:'radio-borde', type:'line', source:'radio', paint:{'line-color':'#0f8a4a', 'line-width':1.5, 'line-opacity':0.7}});
+    map.addLayer({id:'ruta-linea', type:'line', source:'ruta', layout:{'line-cap':'round', 'line-join':'round'},
+      paint:{'line-color':'#1a73e8', 'line-width':['interpolate',['linear'],['zoom'],10,4,15,7], 'line-opacity':0.7}});
+    map.addLayer({id:'grifos-punto', type:'circle', source:'grifos',
+      layout:{'circle-sort-key':['-', 0, ['get','orden']]},
+      paint:{
+        'circle-radius':['interpolate',['linear'],['zoom'],9,3.5,12,5.5,15,8],
+        'circle-color':['case',['get','afil'],'#ffffff',['get','color']],
+        'circle-stroke-color':['case',['get','dest'],'#0f8a4a',['get','afil'],['get','color'],'#ffffff'],
+        'circle-stroke-width':['case',['get','dest'],3,['get','afil'],2.5,1.5],
+        'circle-opacity':['case',['get','tenue'],0.35,1],
+        'circle-stroke-opacity':['case',['get','tenue'],0.35,1]
+      }});
+    // Etiquetas en dos capas: las prioritarias (top o resultados) siempre; el resto solo desde
+    // zoom 12. Asi, de lejos, MapLibre no calcula colisiones para ~700 etiquetas que no mostraria.
+    var etiqueta = function(id, filtro, minzoom){
+      map.addLayer({id:id, type:'symbol', source:'grifos', filter:filtro, minzoom:minzoom || 0,
+        layout:{
+          'text-field':['get','precio'], 'text-font':['Noto Sans Bold'], 'text-size':11.5,
+          'text-anchor':'bottom', 'text-offset':[0,-0.9],
+          'icon-image':['get','pildora'], 'icon-text-fit':'both', 'icon-text-fit-padding':[1,3,1,3],
+          'icon-anchor':'bottom', 'icon-offset':[0,-6],
+          'symbol-sort-key':['get','orden'], 'symbol-z-order':'auto', 'text-padding':1
+        },
+        // afiliada: pildora blanca con borde de marca y texto oscuro; destacada o propia: texto blanco
+        paint:{'text-color':['case',['all',['get','afil'],['!',['get','dest']]],'#14171c','#ffffff']}});
+    };
+    // la capa de mas arriba gana las colisiones: las prioritarias van al final
+    etiqueta('grifos-precio-resto', ['all',['!',['get','etiq']],['!',['get','tenue']]], 12);
+    etiqueta('grifos-precio', ['all',['get','etiq'],['!',['get','tenue']]]);
+    ['grifos-punto','grifos-precio','grifos-precio-resto'].forEach(function(id){
+      map.on('click', id, function(ev){
+        if (modoPin || !ev.features.length) return;
+        abrirPopup(estaciones[ev.features[0].properties.i]);
+      });
+      map.on('mouseenter', id, function(){ if (!modoPin) map.getCanvas().style.cursor = 'pointer'; });
+      map.on('mouseleave', id, function(){ if (!modoPin) map.getCanvas().style.cursor = ''; });
+    });
+  }
+  map.on('style.load', montarCapas);   // tambien al cambiar entre claro y oscuro
+  function filtroZonas(){ return ['in', ['get','d'], ['literal', zonasVigentes()]]; }
+  function pintarZonasMapa(){
+    ['zonas-relleno','zonas-borde','zonas-nombre'].forEach(function(id){ if (map.getLayer(id)) map.setFilter(id, filtroZonas()); });
+  }
+  // el estilo oscuro pide un patron ("wood-pattern") que su sprite no trae: uno transparente
+  map.on('styleimagemissing', function(ev){
+    if (!map.hasImage(ev.id)) map.addImage(ev.id, {width:1, height:1, data:new Uint8Array(4)});
+  });
+
+  $('leyenda').innerHTML = Object.keys(BANDERAS).map(function(k){
+      return '<div><span style="width:10px;height:10px;border-radius:50%;display:inline-block;background:' +
+        BANDERAS[k].color + '"></span> ' + BANDERAS[k].nombre + '</div>';
+    }).join('') +
+    '<div><span class="aro" style="border:2.5px solid ' + BANDERAS.primax.color + '"></span> afiliada</div>' +
+    '<div style="opacity:.7;margin-top:4px">Acércate para ver más precios.</div>';
+
+  var pines = {destacar:{}, etiquetar:{}};
   function popup(e){
     return '<b>'+titulo(e)+'</b><br>'+operador(e)+esc(e.dir)+'<br>'+esc(e.distrito)+(e.distrito?', ':'')+ZONA[e.z]+
       '<br>'+nombreProducto()+' — lista S/ '+lista(e).toFixed(2)+
       ' &nbsp; <b>con descuento: S/ '+fin(e).toFixed(2)+'</b><br>'+ tendGrifo(e) + ' ' + insignias(e) +
-      '<small>Código Osinergmin '+e.cod+'</small>'+ enlaces(e);
+      '<br><small>Código Osinergmin '+e.cod+'</small>'+ enlaces(e);
+  }
+  var popupAbierto = null;
+  function abrirPopup(e){
+    if (popupAbierto) popupAbierto.remove();
+    popupAbierto = new maplibregl.Popup({maxWidth:'290px', offset:12, focusAfterOpen:false})
+      .setLngLat([e.lon, e.lat]).setHTML(popup(e)).addTo(map);
   }
   function aConjunto(arr){ var o = {}; (arr||[]).forEach(function(i){ o[i] = true; }); return o; }
-  function dibujar(destacar, etiquetar){
+  // destacar: los 3 primeros (aro verde); etiquetar: los que tienen prioridad de precio.
+  // foco: en una busqueda (cerca o ruta), el resto de grifos queda tenue y sin precio.
+  function dibujar(destacar, etiquetar, foco){
     pines.destacar = aConjunto(destacar);
     pines.etiquetar = aConjunto(etiquetar || destacar);
-    capaGrifos.clearLayers(); marcadores = {};
-    estaciones.filter(visible).forEach(function(e){
-      var m = L.marker([e.lat, e.lon], {icon: icono(e), zIndexOffset: prioridad(e)}).bindPopup(popup(e));
-      marcadores[e.i] = m; capaGrifos.addLayer(m);
-    });
+    var hayFoco = !!foco;
+    ponerCapa('grifos', {type:'FeatureCollection', features: estaciones.filter(visible).map(function(e){
+      var dest = !!pines.destacar[e.i], etiq = !!pines.etiquetar[e.i], p = fin(e);
+      var variante = dest ? 'd-' : e.afiliada ? 'a-' : 'p-';
+      return {type:'Feature', geometry:{type:'Point', coordinates:[e.lon, e.lat]},
+        properties:{i:e.i, color:colorDe(e), afil:e.afiliada, dest:dest, etiq:etiq, tenue: hayFoco && !etiq,
+          precio:p.toFixed(2), pildora: variante + e.b,
+          // menor = mas prioridad para mostrar su etiqueta
+          orden:(dest ? 0 : etiq ? 100 : 200) + p}};
+    })});
   }
-  // al hacer zoom solo cambia el ícono; reconstruir cerraría el popup abierto
-  map.on('zoomend', function(){
-    Object.keys(marcadores).forEach(function(i){ marcadores[i].setIcon(icono(estaciones[i])); });
-  });
-  window.addEventListener('resize', function(){ map.invalidateSize(); });
+
+  // encuadra el mapa en una lista de [lat, lon]
+  function encuadrar(pts, relleno){
+    var b = new maplibregl.LngLatBounds();
+    pts.forEach(function(p){ b.extend([p[1], p[0]]); });
+    map.fitBounds(b, {padding: relleno == null ? 40 : relleno, animate:false, maxZoom:16});
+  }
+  // poligono de un circulo de radio r metros, para el area de "cerca de mi"
+  function circulo(lat, lon, r){
+    var pts = [], kLat = r / 110540, kLon = r / (111320 * Math.cos(lat * Math.PI / 180));
+    for (var k = 0; k <= 64; k++) {
+      var a = k / 64 * 2 * Math.PI;
+      pts.push([lon + kLon * Math.cos(a), lat + kLat * Math.sin(a)]);
+    }
+    return {type:'FeatureCollection', features:[{type:'Feature', geometry:{type:'Polygon', coordinates:[pts]}}]};
+  }
 
   // ---------------- geometría ----------------
   function distM(a, b){
@@ -797,15 +1008,19 @@ window.iniciarApp = function(){
 
   function quitarPunto(cual){
     puntos[cual] = null;
-    if (pinesUI[cual]) { capaRuta.removeLayer(pinesUI[cual]); delete pinesUI[cual]; }
+    if (pinesUI[cual]) { pinesUI[cual].remove(); delete pinesUI[cual]; }
   }
   function ponerPunto(cual, lat, lon, label, escribir){
     puntos[cual] = {lat:lat, lon:lon, label:label || (lat.toFixed(4)+', '+lon.toFixed(4))};
-    if (pinesUI[cual]) capaRuta.removeLayer(pinesUI[cual]);
-    var color = cual === 'B' ? '#c0392b' : '#0f8a4a';
-    pinesUI[cual] = L.circleMarker([lat,lon], {radius:9, weight:3, color:'#fff', fillColor:color, fillOpacity:1})
-      .bindPopup((cual==='B'?'B — destino':(cual==='A'?'A — origen':'Punto de partida'))+'<br>'+esc(puntos[cual].label))
-      .addTo(capaRuta);
+    if (pinesUI[cual]) pinesUI[cual].remove();
+    var el = document.createElement('div');
+    el.className = 'marca';
+    el.style.background = cual === 'B' ? '#c0392b' : '#0f8a4a';
+    pinesUI[cual] = new maplibregl.Marker({element:el})
+      .setLngLat([lon, lat])
+      .setPopup(new maplibregl.Popup({offset:12, focusAfterOpen:false}).setHTML(
+        (cual==='B'?'B — destino':(cual==='A'?'A — origen':'Punto de partida'))+'<br>'+esc(puntos[cual].label)))
+      .addTo(map);
     if (escribir) $(ENTRADA[cual]).value = puntos[cual].label;
   }
   // cuando la ubicación viene de GPS o del mapa, se muestra primero algo provisional
@@ -920,14 +1135,14 @@ window.iniciarApp = function(){
     modoPin = cual;
     $('picking').hidden = false;
     $('picking').textContent = etiqueta + ' — toca el mapa';
-    map.getContainer().style.cursor = 'crosshair';
+    map.getCanvas().style.cursor = 'crosshair';
     if (esMovil()) window.scrollTo({top:0, behavior:'smooth'});
   }
   map.on('click', function(ev){
     if (!modoPin) return;
     var cual = modoPin;
-    modoPin = null; $('picking').hidden = true; map.getContainer().style.cursor = '';
-    ponerConDireccion(cual, ev.latlng.lat, ev.latlng.lng, 'Punto en el mapa');
+    modoPin = null; $('picking').hidden = true; map.getCanvas().style.cursor = '';
+    ponerConDireccion(cual, ev.lngLat.lat, ev.lngLat.lng, 'Punto en el mapa');
     trasFijar(cual);
   });
 
@@ -937,7 +1152,7 @@ window.iniciarApp = function(){
     navigator.geolocation.getCurrentPosition(function(p){
       boton.textContent = t; boton.disabled = false;
       ponerConDireccion(cual, p.coords.latitude, p.coords.longitude, 'Mi ubicación');
-      map.setView([p.coords.latitude, p.coords.longitude], 14, {animate:false});
+      map.jumpTo({center:[p.coords.longitude, p.coords.latitude], zoom:13});
       trasFijar(cual);
     }, function(){
       boton.textContent = t; boton.disabled = false;
@@ -1017,8 +1232,8 @@ window.iniciarApp = function(){
   function activar(div, e){
     div.onclick = function(ev){
       if (ev.target.closest('.ir')) return;
-      map.setView([e.lat,e.lon], 16, {animate:false});
-      if (marcadores[e.i]) marcadores[e.i].openPopup();
+      map.jumpTo({center:[e.lon, e.lat], zoom:15});
+      abrirPopup(e);
       if (esMovil()) window.scrollTo({top:0, behavior:'smooth'});
     };
     div.onkeydown = function(ev){ if (ev.key === 'Enter' && ev.target === div) div.onclick(ev); };
@@ -1035,7 +1250,7 @@ window.iniciarApp = function(){
       if (BANDERAS[k].campo && k !== 'petroperu') grupos.push({k:k, afil:true});
     });
     var filas = grupos.map(function(g){
-      var v = estaciones.filter(function(e){ return e.b === g.k && !!e.afiliada === g.afil && lista(e) != null; })
+      var v = estaciones.filter(function(e){ return e.b === g.k && !!e.afiliada === g.afil && !zonaEvitada(e) && lista(e) != null; })
         .map(fin).sort(function(a,b){ return a-b; });
       var nombre = BANDERAS[g.k].nombre + (g.afil ? ' afiliadas' : g.k === 'primax' ? ' COESTI' : g.k === 'repsol' ? ' Comercial' : '');
       return {k:g.k, nombre:nombre, n:v.length, med: v.length ? v[Math.floor(v.length/2)] : null};
@@ -1053,6 +1268,9 @@ window.iniciarApp = function(){
     $('marcas').hidden = false;
   }
 
+  // cuantos grifos listar: "Todos" es 0
+  var cuantos = function(){ return +$('cuantos').value || Infinity; };
+
   // ---------------- ranking general ----------------
   var hayBusqueda = false;   // mientras haya resultados de cerca/ruta, los filtros no los pisan
   function rankingGeneral(){
@@ -1062,7 +1280,7 @@ window.iniciarApp = function(){
     if (!arr.length){ cont.innerHTML = '<p class="err">Ningún grifo con estos filtros.</p>'; dibujar(); return; }
     cont.appendChild(nota('<b>Los más baratos de Lima y Callao</b> — ' + nombreProducto() +
       ', con tus descuentos. Busca un lugar arriba para ver los que te convienen cerca.'));
-    var top = arr.slice(0, 10);
+    var top = arr.slice(0, cuantos());
     top.forEach(function(e,k){
       cont.appendChild(tarjeta(e, k===0 ? '<span class="tag win">el más barato</span>' : '', k===0, k+1));
     });
@@ -1074,23 +1292,49 @@ window.iniciarApp = function(){
   }
 
   // ---------------- buscar alrededor ----------------
+  // Distancia por calle desde el punto a los grifos del radio, con la tabla de OSRM (una sola
+  // consulta para hasta 80 grifos). Si falla, se usa la estimacion linea recta x FACTOR_VIA.
+  var cacheCalle = {};
+  function distanciasCalle(pt, radio){
+    var cerca = estaciones.filter(visible).map(function(e){ return {e:e, d:distM([pt.lat,pt.lon],[e.lat,e.lon])}; })
+      .filter(function(c){ return c.d <= radio; }).sort(function(a,b){ return a.d - b.d; }).slice(0, 80);
+    var clave = pt.lat.toFixed(5) + ',' + pt.lon.toFixed(5), memo = cacheCalle[clave] || {};
+    var faltan = cerca.filter(function(c){ return !(c.e.i in memo); });
+    if (!faltan.length) return Promise.resolve(memo);
+    var url = 'https://router.project-osrm.org/table/v1/driving/' + pt.lon + ',' + pt.lat + ';' +
+      faltan.map(function(c){ return c.e.lon + ',' + c.e.lat; }).join(';') + '?sources=0&annotations=distance';
+    return conTiempo(fetch(url).then(function(r){ return r.json(); }), 6000).then(function(j){
+      if (j.code !== 'Ok') return memo;
+      faltan.forEach(function(c, k){ var m = j.distances[0][k + 1]; if (m != null) memo[c.e.i] = m; });
+      cacheCalle[clave] = memo;
+      return memo;
+    }).catch(function(){ return memo; });
+  }
+
   function buscarCerca(){
     $('errC').textContent = '';
+    var radio = (+$('radio').value || 3) * 1000;
     asegurarPunto('cerca').then(function(pt){
+      return distanciasCalle(pt, radio).then(function(calle){ return {pt:pt, calle:calle}; });
+    }).then(function(x){
+      var pt = x.pt, calle = x.calle;
       hayBusqueda = true;
-      var radio = (+$('radio').value || 3) * 1000;
       var gal   = +$('galC').value || 10;
       var orden = $('orden').value;
 
+      var porCalle = 0;
       var cand = estaciones.filter(visible).map(function(e){
         var d = distM([pt.lat,pt.lon],[e.lat,e.lon]);
-        var kmVia = (d*FACTOR_VIA)/1000;
-        return {e:e, dist:d, total: fin(e)*gal + ((kmVia*2)/KM_POR_GALON)*fin(e)};
+        // km por calle si OSRM los dio; si no, estimacion
+        var km = calle[e.i] != null ? calle[e.i]/1000 : (d*FACTOR_VIA)/1000;
+        return {e:e, dist:d, km:km, real: calle[e.i] != null,
+                total: fin(e)*gal + ((km*2)/KM_POR_GALON)*fin(e)};
       }).filter(function(c){ return c.dist <= radio; });
+      cand.forEach(function(c){ if (c.real) porCalle++; });
 
-      capaRuta.eachLayer(function(l){ if (l instanceof L.Circle) capaRuta.removeLayer(l); });
-      L.circle([pt.lat,pt.lon], {radius:radio, color:'#0f8a4a', weight:1, fillOpacity:.05, interactive:false}).addTo(capaRuta);
-      map.fitBounds(L.latLng(pt.lat,pt.lon).toBounds(radio*2.2), {animate:false});
+      var area = circulo(pt.lat, pt.lon, radio);
+      ponerCapa('radio', area);
+      encuadrar(area.features[0].geometry.coordinates[0].map(function(c){ return [c[1], c[0]]; }), 20);
 
       var cont = $('lista'); cont.innerHTML = '';
       if (!cand.length){
@@ -1099,8 +1343,8 @@ window.iniciarApp = function(){
         dibujar(); return;
       }
 
-      var porPrecio = cand.slice().sort(function(a,b){ return fin(a.e)-fin(b.e) || a.dist-b.dist; });
-      var porCerca  = cand.slice().sort(function(a,b){ return a.dist-b.dist; });
+      var porPrecio = cand.slice().sort(function(a,b){ return fin(a.e)-fin(b.e) || a.km-b.km; });
+      var porCerca  = cand.slice().sort(function(a,b){ return a.km-b.km; });
       var porTotal  = cand.slice().sort(function(a,b){ return a.total-b.total; });
       var mejor = porTotal[0];
 
@@ -1108,13 +1352,13 @@ window.iniciarApp = function(){
       if (porPrecio[0].e === porCerca[0].e){
         porque = 'Es el más barato <b>y</b> el más cercano del radio. No hay discusión.';
       } else if (mejor.e === porPrecio[0].e){
-        porque = 'Es el más barato del radio, a <b>' + (mejor.dist/1000).toFixed(1) + ' km</b>. ' +
-          'El más cercano (' + (porCerca[0].dist/1000).toFixed(1) + ' km) cuesta S/ ' +
+        porque = 'Es el más barato del radio, a <b>' + (mejor.km).toFixed(1) + ' km</b>. ' +
+          'El más cercano (' + (porCerca[0].km).toFixed(1) + ' km) cuesta S/ ' +
           (fin(porCerca[0].e)-fin(mejor.e)).toFixed(2) + ' más por galón: ' +
           'S/ ' + (porCerca[0].total-mejor.total).toFixed(2) + ' más en total por ' + gal + ' gal.';
       } else {
-        porque = 'A <b>' + (mejor.dist/1000).toFixed(1) + ' km</b>. El más barato del radio está a S/ ' +
-          fin(porPrecio[0].e).toFixed(2) + ' pero a ' + (porPrecio[0].dist/1000).toFixed(1) +
+        porque = 'A <b>' + (mejor.km).toFixed(1) + ' km</b>. El más barato del radio está a S/ ' +
+          fin(porPrecio[0].e).toFixed(2) + ' pero a ' + (porPrecio[0].km).toFixed(1) +
           ' km, y el viaje se come la diferencia: te costaría S/ ' +
           (porPrecio[0].total-mejor.total).toFixed(2) + ' más en total.';
       }
@@ -1127,36 +1371,112 @@ window.iniciarApp = function(){
           tipico.toFixed(2) + ') en ' + gal + ' galones.</div>'
         : '';
       cont.appendChild(recomendacion(mejor.e, 'Te conviene este', porque + lineaAhorro,
-        '<span class="tag">' + (mejor.dist/1000).toFixed(1) + ' km</span> ' +
+        '<span class="tag">' + (mejor.km).toFixed(1) + ' km</span> ' +
         '<span class="tag">total S/ ' + mejor.total.toFixed(2) + ' por ' + gal + ' gal</span> ' + tendGrifo(mejor.e)));
 
       cont.appendChild(nota('<b>' + cand.length + '</b> grifos a menos de ' + (radio/1000) + ' km, por ' +
-        (orden==='total' ? 'costo total (precio + viaje ida y vuelta)' : orden==='precio' ? 'precio' : 'distancia') + '.'));
+        (orden==='total' ? 'costo total (precio + viaje ida y vuelta)' : orden==='precio' ? 'precio' : 'distancia') + '. ' +
+        (porCalle ? 'Distancias por calle (OSRM).' : 'Distancias estimadas: no pude consultar las calles.')));
 
-      var arr = (orden==='precio' ? porPrecio : orden==='dist' ? porCerca : porTotal).slice(0, 15);
+      var arr = (orden==='precio' ? porPrecio : orden==='dist' ? porCerca : porTotal).slice(0, cuantos());
       arr.forEach(function(c,k){
         var tags = '';
         if (c.e === porPrecio[0].e) tags += '<span class="tag win">más barato</span> ';
         if (c.e === porCerca[0].e)  tags += '<span class="tag win">más cerca</span> ';
-        tags += '<span class="tag">' + (c.dist/1000).toFixed(1) + ' km</span> ' +
+        tags += '<span class="tag">' + (c.km).toFixed(1) + ' km</span> ' +
                 '<span class="tag">total S/ ' + c.total.toFixed(2) + '</span>';
         cont.appendChild(tarjeta(c.e, tags, k===0));
       });
 
-      dibujar(arr.slice(0,3).map(function(c){ return c.e.i; }), cand.map(function(c){ return c.e.i; }));
+      dibujar(arr.slice(0,3).map(function(c){ return c.e.i; }), cand.map(function(c){ return c.e.i; }), true);
     }).catch(function(err){ $('errC').textContent = err.message; });
   }
 
   // ---------------- buscar en la ruta ----------------
-  function ruta(a, b){
+  // Rutas: OSRM primero (rapido, pero es un servidor de demostracion sin garantias) y, si
+  // falla o tarda, Valhalla de FOSSGIS (la comunidad OSM alemana). Ambos gratis y sin clave.
+  function conTiempo(promesa, ms){
+    return Promise.race([promesa, new Promise(function(_, no){
+      setTimeout(function(){ no(new Error('tiempo agotado')); }, ms);
+    })]);
+  }
+  function rutaOSRM(a, b){
     var url = 'https://router.project-osrm.org/route/v1/driving/' +
-              a.lon+','+a.lat+';'+b.lon+','+b.lat + '?overview=full&geometries=geojson';
+              a.lon+','+a.lat+';'+b.lon+','+b.lat + '?overview=full&geometries=geojson&alternatives=3';
     return fetch(url).then(function(r){ return r.json(); }).then(function(j){
-      if (!j.routes || !j.routes.length) throw new Error('No pude trazar la ruta entre esos puntos.');
-      return { linea: j.routes[0].geometry.coordinates.map(function(c){ return [c[1], c[0]]; }),
-               km: j.routes[0].distance/1000, min: j.routes[0].duration/60 };
+      if (!j.routes || !j.routes.length) throw new Error('OSRM sin ruta');
+      var rs = j.routes.map(function(x){
+        return { linea: x.geometry.coordinates.map(function(c){ return [c[1], c[0]]; }),
+                 km: x.distance/1000, min: x.duration/60, fuente:'OSRM' };
+      });
+      rs[0].alternativas = rs.slice(1);
+      return rs[0];
     });
   }
+  // polyline codificado de Valhalla (precision 6) -> [[lat, lon], ...]
+  function decodificar(txt, precision){
+    var f = Math.pow(10, precision || 6), i = 0, lat = 0, lon = 0, out = [];
+    while (i < txt.length) {
+      [0, 1].forEach(function(eje){
+        var b, res = 0, sh = 0;
+        do { b = txt.charCodeAt(i++) - 63; res |= (b & 0x1f) << sh; sh += 5; } while (b >= 0x20);
+        var d = (res & 1) ? ~(res >> 1) : (res >> 1);
+        if (eje === 0) lat += d; else lon += d;
+      });
+      out.push([lat / f, lon / f]);
+    }
+    return out;
+  }
+  function rutaValhalla(a, b){
+    var q = {locations:[{lat:a.lat, lon:a.lon}, {lat:b.lat, lon:b.lon}], costing:'auto', units:'kilometers'};
+    return fetch('https://valhalla1.openstreetmap.de/route?json=' + encodeURIComponent(JSON.stringify(q)))
+      .then(function(r){ return r.json(); }).then(function(j){
+        if (!j.trip || !j.trip.legs) throw new Error('Valhalla sin ruta');
+        var linea = [];
+        j.trip.legs.forEach(function(l){ linea = linea.concat(decodificar(l.shape, 6)); });
+        return { linea: linea, km: j.trip.summary.length, min: j.trip.summary.time/60, fuente:'Valhalla' };
+      });
+  }
+  // km de la ruta que pasan por zonas evitadas (vigentes), y cuales
+  function cruceZonas(linea){
+    var km = 0, nombres = {};
+    if (!GEO || !zonasVigentes().length) return {km:0, nombres:[]};
+    for (var k = 0; k < linea.length - 1; k++) {
+      var p = linea[k], q = linea[k+1];
+      var m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+      var f = zonaEn(m[1], m[0], true);
+      // las avenidas que hacen de limite (Via de Evitamiento, Panamericana) no cuentan como "dentro"
+      if (f && aBorde(m, f) > 150) { km += distM(p, q) / 1000; nombres[f.properties.n] = true; }
+    }
+    return {km:km, nombres:Object.keys(nombres)};
+  }
+  // metros desde un punto [lat, lon] al borde mas cercano del distrito
+  function aBorde(pt, f){
+    var min = Infinity;
+    (f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates).forEach(function(poli){
+      poli.forEach(function(anillo){
+        for (var k = 0; k < anillo.length - 1; k++) {
+          var d = distSeg(pt, [anillo[k][1], anillo[k][0]], [anillo[k+1][1], anillo[k+1][0]]);
+          if (d < min) min = d;
+        }
+      });
+    });
+    return min;
+  }
+  // entre la ruta principal y sus alternativas, la que menos pasa por tus zonas
+  function elegirRuta(r){
+    var opciones = [r].concat(r.alternativas || []).map(function(x){ x.cruce = cruceZonas(x.linea); return x; });
+    var mejor = opciones.slice().sort(function(a, b){ return (a.cruce.km - b.cruce.km) || (a.km - b.km); })[0];
+    if (mejor.cruce.km > 0.2 && mejor.cruce.km >= r.cruce.km - 0.2) mejor = r;   // ninguna evita de verdad
+    mejor.desvioZonas = mejor !== r ? {extraKm: mejor.km - r.km, evitadas: r.cruce.nombres} : null;
+    return mejor;
+  }
+  function ruta(a, b){
+    return conTiempo(rutaOSRM(a, b), 8000)
+      .catch(function(){ return conTiempo(rutaValhalla(a, b), 15000); })
+      .catch(function(){ throw new Error('No pude trazar la ruta: los dos servicios de rutas fallaron. Prueba en un rato.'); });
+  }
+
 
   function buscarRuta(){
     $('errR').textContent = '';
@@ -1166,10 +1486,11 @@ window.iniciarApp = function(){
     asegurarPunto('A').then(function(){ return asegurarPunto('B'); })
     .then(function(){ return ruta(puntos.A, puntos.B); })
     .then(function(r){
+      r = elegirRuta(r);
       hayBusqueda = true;
-      capaRuta.eachLayer(function(l){ if (l instanceof L.Polyline && !(l instanceof L.CircleMarker)) capaRuta.removeLayer(l); });
-      L.polyline(r.linea, {color:'#1a73e8', weight:5, opacity:.55, interactive:false}).addTo(capaRuta);
-      map.fitBounds(L.latLngBounds(r.linea).pad(0.1), {animate:false});
+      ponerCapa('ruta', {type:'FeatureCollection', features:[{type:'Feature',
+        geometry:{type:'LineString', coordinates:r.linea.map(function(c){ return [c[1], c[0]]; })}}]});
+      encuadrar(r.linea, 50);
 
       var tope = +$('desvio').value || 600;
       var gal  = +$('galR').value || 10;
@@ -1187,7 +1508,21 @@ window.iniciarApp = function(){
       cand.sort(function(x,y){ return x.total - y.total; });
 
       var cont = $('lista'); cont.innerHTML = '';
-      cont.appendChild(nota('<b>Ruta:</b> ' + r.km.toFixed(1) + ' km · ' + Math.round(r.min) + ' min.'));
+      cont.appendChild(nota('<b>Ruta:</b> ' + r.km.toFixed(1) + ' km · ' + Math.round(r.min) + ' min' +
+        ' <span title="Servicio que trazó la ruta">(' + r.fuente + ')</span>.'));
+      if (r.desvioZonas) {
+        cont.appendChild(nota('<span class="ahorro">Tomé una ruta alternativa que evita ' +
+          esc(r.desvioZonas.evitadas.join(', ')) + '</span> (' + (r.desvioZonas.extraKm >= 0 ? '+' : '') +
+          r.desvioZonas.extraKm.toFixed(1) + ' km).'));
+      } else if (r.cruce && r.cruce.km > 0.2) {
+        var zA = zonaEn(puntos.A.lon, puntos.A.lat, true), zB = zonaEn(puntos.B.lon, puntos.B.lat, true);
+        var extremo = zB ? 'Tu destino está en ' + esc(zB.properties.n) : zA ? 'Tu origen está en ' + esc(zA.properties.n) : '';
+        cont.appendChild(nota('<span class="tag ojo">Ojo</span> Esta ruta pasa ' + r.cruce.km.toFixed(1) + ' km por ' +
+          esc(r.cruce.nombres.join(', ')) + ', que evitas. ' +
+          (extremo ? extremo + ', así que no se puede esquivar del todo. '
+                   : 'No encontré una alternativa que no lo haga. ') +
+          'Los grifos de esa zona no se listan.'));
+      }
       if (!cand.length){
         cont.appendChild(Object.assign(document.createElement('p'), {className:'err',
           textContent:'Ningún grifo a menos de ' + tope + ' m del camino. Sube el desvío máximo.'}));
@@ -1210,7 +1545,7 @@ window.iniciarApp = function(){
       cont.appendChild(nota('<b>' + cand.length + '</b> grifos a menos de ' + tope +
         ' m del camino, por costo total de ' + gal + ' gal.'));
 
-      var arr = cand.slice(0,15);
+      var arr = cand.slice(0, cuantos());
       arr.forEach(function(c,k){
         var tags = '';
         if (c.e === masBarato.e)    tags += '<span class="tag win">precio más bajo</span> ';
@@ -1220,7 +1555,7 @@ window.iniciarApp = function(){
                 '<span class="tag">total S/ ' + c.total.toFixed(2) + '</span>';
         cont.appendChild(tarjeta(c.e, tags, k===0));
       });
-      dibujar(arr.slice(0,3).map(function(c){ return c.e.i; }), cand.map(function(c){ return c.e.i; }));
+      dibujar(arr.slice(0,3).map(function(c){ return c.e.i; }), cand.map(function(c){ return c.e.i; }), true);
     })
     .catch(function(e){ $('errR').textContent = e.message; })
     .finally(function(){ btn.disabled=false; btn.textContent='Buscar en la ruta'; });
@@ -1314,6 +1649,7 @@ window.iniciarApp = function(){
 
         cacheMediana = {};
         pintarMarcas();
+        revisarAlerta();
         var hora = new Date().toLocaleTimeString('es-PE', {hour:'2-digit', minute:'2-digit'});
         est.innerHTML = cambiados
           ? '<b>' + cambiados + '</b> grifo(s) cambiaron de precio. En vivo desde las ' + hora
@@ -1356,11 +1692,14 @@ window.iniciarApp = function(){
   };
 
   function limpiarTodo(){
-    capaRuta.clearLayers(); pinesUI = {}; puntos = {cerca:null, A:null, B:null};
+    Object.keys(pinesUI).forEach(function(k){ pinesUI[k].remove(); });
+    pinesUI = {}; puntos = {cerca:null, A:null, B:null};
+    ponerCapa('ruta', vacio()); ponerCapa('radio', vacio());
+    if (popupAbierto) popupAbierto.remove();
     ['cercaIn','oriIn','desIn'].forEach(function(id){ $(id).value=''; });
     $('errR').textContent=''; $('errC').textContent='';
     hayBusqueda = false;
-    rankingGeneral(); map.setView([LIMA.lat, LIMA.lon], 11, {animate:false});
+    rankingGeneral(); map.jumpTo({center:[LIMA.lon, LIMA.lat], zoom:10});
   }
   $('btnLimpiar').onclick = limpiarTodo;
 
@@ -1382,11 +1721,11 @@ window.iniciarApp = function(){
   CHIPS.forEach(function(id){
     $(id).onclick = function(){
       this.setAttribute('aria-pressed', this.getAttribute('aria-pressed')==='true' ? 'false' : 'true');
-      guardarPrefs(); sincronizarRango(true); rankingGeneral();
+      guardarPrefs(); sincronizarRango(true); rankingGeneral(); revisarAlerta();
     };
   });
   ['dC','dR','dA','dE'].forEach(function(id){
-    $(id).oninput = function(){ sincronizarRango(true); rankingGeneral(); pintarMarcas(); };
+    $(id).oninput = function(){ sincronizarRango(true); rankingGeneral(); pintarMarcas(); revisarAlerta(); };
   });
 
 
@@ -1406,13 +1745,113 @@ window.iniciarApp = function(){
     sincronizarRango(false); rankingGeneral();
   };
   $('btnReset').onclick = function(){ sincronizarRango(true); rankingGeneral(); };
-  $('producto').onchange = function(){ sincronizarRango(true); rankingGeneral(); pintarHoy(); pintarMarcas(); };
+  $('producto').onchange = function(){ sincronizarRango(true); rankingGeneral(); pintarHoy(); pintarMarcas(); revisarAlerta(); };
 
   // cualquier cambio en un control se recuerda para la proxima visita
   document.addEventListener('change', guardarPrefs);
   document.addEventListener('input', function(ev){ if (PREFS.indexOf(ev.target.id) >= 0) guardarPrefs(); });
 
+  // lista de distritos con cuantos grifos tiene cada uno
+  function pintarZonasLista(){
+    var nombres = {}, cuenta = {};
+    if (GEO) GEO.features.forEach(function(f){ nombres[f.properties.d] = f.properties.n; });
+    estaciones.forEach(function(e){ if (e.distrito) { cuenta[e.distrito] = (cuenta[e.distrito] || 0) + 1; if (!nombres[e.distrito]) nombres[e.distrito] = e.distrito; } });
+    var ds = Object.keys(nombres).sort(function(a,b){ return nombres[a].localeCompare(nombres[b], 'es'); });
+    $('zonasLista').innerHTML = ds.map(function(d){
+      return '<label class="zona" data-q="' + esc(sinTildes(nombres[d])) + '"><input type="checkbox" data-d="' + esc(d) + '"' +
+        (evitados[d] ? ' checked' : '') + '><span>' + esc(nombres[d]) + '</span><small>' + (cuenta[d] || 0) + '</small></label>';
+    }).join('');
+    resumirZonas(nombres);
+  }
+  function resumirZonas(nombres){
+    var l = listaEvitados();
+    if (!nombres) { nombres = {}; if (GEO) GEO.features.forEach(function(f){ nombres[f.properties.d] = f.properties.n; }); }
+    var ocultos = estaciones.filter(zonaEvitada).length;
+    $('resumenZonas').textContent = !l.length ? 'Ninguna: se muestran todos los distritos'
+      : l.map(function(d){ return nombres[d] || d; }).join(', ') +
+        (soloNoche ? (zonasActivas() ? ' · solo de noche, ahora activas' : ' · solo de noche, ahora no aplican')
+                   : '') + ' · ' + ocultos + ' grifos ocultos';
+  }
+  function cambiarZonas(){
+    guardarPrefs(); resumirZonas(); pintarZonasMapa();
+    sincronizarRango(true); rankingGeneral(); pintarMarcas(); revisarAlerta();
+  }
+  // alerta: grifos visibles al precio pedido o menos; tocar el aviso muestra el ranking
+  function revisarAlerta(){
+    var tope = parseFloat($('alerta').value), caja = $('alertaBanner');
+    if (isNaN(tope)) { caja.hidden = true; return; }
+    var hay = estaciones.filter(function(e){ return marcaOn(e) && !zonaEvitada(e) && fin(e) != null && fin(e) <= tope + 0.001; })
+      .sort(function(a, b){ return fin(a) - fin(b); });
+    if (!hay.length) {
+      caja.hidden = false;
+      caja.innerHTML = 'Sin grifos a S/ ' + tope.toFixed(2) + ' o menos en ' + esc(nombreProducto()) +
+        ' todavía. El más barato está a S/ ' + (rangoDatos() ? rangoDatos().lo.toFixed(2) : '—') + '.';
+      caja.style.borderColor = 'var(--line)'; return;
+    }
+    var e = hay[0];
+    caja.style.borderColor = '';
+    caja.hidden = false;
+    caja.innerHTML = '🔔 <b>' + hay.length + (hay.length === 1 ? ' grifo' : ' grifos') + ' a S/ ' + tope.toFixed(2) +
+      ' o menos</b> en ' + esc(nombreProducto()) + '. El más barato: S/ ' + fin(e).toFixed(2) + ', ' + titulo(e) +
+      ' en ' + esc(e.distrito || ZONA[e.z]) + '.';
+    caja.onclick = function(){ limpiarTodo(); abrirPopup(e); map.jumpTo({center:[e.lon, e.lat], zoom:14}); };
+  }
+  $('alerta').oninput = function(){ guardarPrefs(); revisarAlerta(); };
+  $('zonasLista').addEventListener('change', function(ev){
+    var d = ev.target.dataset && ev.target.dataset.d;
+    if (!d) return;
+    evitados[d] = ev.target.checked;
+    cambiarZonas();
+  });
+  $('zonaBuscar').oninput = function(){
+    var q = sinTildes(this.value.trim());
+    Array.prototype.forEach.call($('zonasLista').children, function(l){ l.hidden = q && l.dataset.q.indexOf(q) < 0; });
+  };
+  $('zonasNinguna').onclick = function(){
+    evitados = {};
+    Array.prototype.forEach.call($('zonasLista').querySelectorAll('input'), function(i){ i.checked = false; });
+    cambiarZonas();
+  };
+  $('cuantos').onchange = function(){ guardarPrefs(); rankingGeneral(); };
+  $('zonasNoche').onchange = function(){ soloNoche = this.checked; cambiarZonas(); };
+  // con "solo de noche", revisar cada 5 minutos si cambio de dia a noche
+  setInterval(function(){
+    if (!soloNoche) return;
+    var antes = $('resumenZonas').textContent; resumirZonas();
+    if ($('resumenZonas').textContent !== antes) cambiarZonas();
+  }, 300000);
+
+  // tocar un distrito en el mapa (fuera de un grifo) ofrece evitarlo o volver a mostrarlo
+  var popupZona = null;
+  map.on('click', function(ev){
+    if (modoPin || !GEO) return;
+    var capasGrifos = ['grifos-punto','grifos-precio','grifos-precio-resto'].filter(function(id){ return map.getLayer(id); });
+    if (map.queryRenderedFeatures(ev.point, {layers:capasGrifos}).length) return;
+    var f = zonaEn(ev.lngLat.lng, ev.lngLat.lat);
+    if (!f) return;
+    var d = f.properties.d, ya = !!evitados[d];
+    var n = estaciones.filter(function(e){ return e.distrito === d || e.poli === d; }).length;
+    if (popupZona) popupZona.remove();
+    popupZona = new maplibregl.Popup({offset:6, focusAfterOpen:false}).setLngLat(ev.lngLat)
+      .setHTML('<b>' + esc(f.properties.n) + '</b><br><span class="oper">' + n + ' grifos</span><br>' +
+        '<button type="button" class="mini" data-zona="' + esc(d) + '" style="margin-top:6px">' +
+        (ya ? 'Volver a mostrar esta zona' : 'Evitar esta zona') + '</button>').addTo(map);
+  });
+  document.addEventListener('click', function(ev){
+    var b = ev.target.closest && ev.target.closest('[data-zona]');
+    if (!b) return;
+    var d = b.dataset.zona;
+    evitados[d] = !evitados[d];
+    var cb = $('zonasLista').querySelector('input[data-d="' + d.replace(/"/g, '') + '"]');
+    if (cb) cb.checked = evitados[d];
+    if (popupZona) popupZona.remove();
+    cambiarZonas();
+  });
+
   cargarPrefs();
+  pintarZonasLista();
+  pintarZonasMapa();
+  revisarAlerta();
   sincronizarRango(true);
   rankingGeneral();
   pintarHoy();

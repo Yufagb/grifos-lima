@@ -130,7 +130,8 @@ que consulta Facilito en vivo a través del Worker de Cloudflare.
 Radio, galones y orden (costo total / precio / distancia); cambiarlos rehace la búsqueda.
 Da una recomendación con su porqué, comparando contra el más barato y el más cercano.
 
-**En mi ruta** — A y B, cada uno con ◎ y ⌖, y botón para invertirlos. Traza la ruta con OSRM y
+**En mi ruta** — A y B, cada uno con ◎ y ⌖, y botón para invertirlos. Traza la ruta con OSRM y, si falla
+o tarda más de 8 s, con Valhalla (FOSSGIS); los dos son gratis y sin clave. Luego
 lista los grifos a menos del desvío elegido, por **costo total** (tanqueo + combustible del
 desvío ida y vuelta). Etiquetas: *precio más bajo*, *más cerca de B*, desvío y % del trayecto.
 
@@ -143,8 +144,12 @@ desvío ida y vuelta). Etiquetas: *precio más bajo*, *más cerca de B*, desvío
 - Negocios pequeños que no están en OpenStreetMap: márcalos con ⌖, o pega tu API key de Google
   (Places API New) en *Ajustes* — se guarda solo en tu navegador.
 
-**Mapa** — de lejos cada grifo es un punto de color y solo los resultados muestran precio; desde
-zoom 13 aparecen todos. Evita la pila ilegible de cientos de etiquetas en la vista de ciudad.
+**Mapa** — MapLibre GL con los estilos de **OpenFreeMap** (Positron de día, Dark de noche): mapa
+vectorial gratis, sin clave ni límite de uso. Los grifos son una capa GeoJSON que dibuja la GPU y
+las etiquetas de precio **no se enciman**: MapLibre oculta las que chocan y deja primero las
+destacadas y las más baratas. De lejos solo muestran precio el top 10 o los resultados; desde
+zoom 12, todos los que caben. Las afiliadas son un aro (píldora blanca). Con una búsqueda activa,
+los grifos fuera de ella quedan tenues.
 En el celular el mapa queda fijo arriba y la lista se desplaza por debajo.
 
 **Cadenas e independientes** — la app trae **todos los grifos** de Lima y Callao (unos 720).
@@ -162,6 +167,32 @@ mercado se marca con *precio muy por debajo del mercado*. No prueba nada, pero e
 de que algo no cuadra (menos octanaje, adulteración, surtidor descalibrado). En setiembre eran 6 grifos,
 todos independientes. Osinergmin **no publica sanciones ni resultados de calidad por grifo**:
 lo único que hay es la línea de denuncia 0800-41800.
+
+**Zonas que evito** — marca los distritos a los que no vas (por defecto San Juan de Lurigancho,
+Carabayllo, Rímac y Villa El Salvador). Sus grifos desaparecen de la lista, del mapa y de
+*Comparar marcas*, y en el mapa la zona se ve rayada en rojo con su nombre. Un grifo se oculta si su
+distrito según Facilito está marcado **o** si cae dentro del polígono de la zona: los límites de
+OpenStreetMap coinciden con el distrito de Facilito en el 96 % de los grifos, y el resto está en
+avenidas limítrofes. Los contornos salen de `scripts/distritos.js` (Nominatim, se corre una vez) y
+quedan en `data/distritos.js` (94 KB).
+
+Además:
+- **Tocar un distrito en el mapa** (fuera de un grifo) abre un aviso para evitarlo o volver a mostrarlo.
+- **Solo de noche**: con esa casilla las zonas se aplican de 7 p. m. a 6 a. m.; de día se ve todo.
+- **Rutas que las esquivan**: OSRM devuelve hasta tres alternativas y se elige la que menos pasa por
+  tus zonas (los tramos a menos de 150 m del borde no cuentan: suelen ser la avenida que hace de
+  límite). Si ninguna las evita, o si el origen o el destino está dentro, la app lo avisa. Valhalla
+  no sirve para esto: su servidor público rechaza zonas de más de 10 km de perímetro.
+
+**Distancias por calle** — en *cerca de mí* las distancias y el costo del viaje salen de la tabla de
+OSRM (una consulta para hasta 80 grifos), no de la línea recta. Si falla, vuelve a la estimación.
+
+**Alerta de precio** — en Ajustes pones un precio (con tus descuentos) y, al abrir la app, un aviso
+arriba dice cuántos grifos están a ese precio o menos y cuál es el más barato. Solo funciona con la
+app abierta: avisar con la app cerrada necesitaría un servidor de notificaciones.
+
+**Cuántos mostrar** — junto al combustible: Top 5, 10, 15, 25, 50 o todos, para el ranking, *cerca
+de mí* y *en mi ruta*.
 
 **Navegación** — cada grifo trae Google Maps y Waze con las coordenadas oficiales de Osinergmin.
 
