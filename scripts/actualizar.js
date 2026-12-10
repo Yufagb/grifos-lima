@@ -14,19 +14,7 @@ const ARCHIVO = path.join(ROOT, 'data', 'data.js');
 
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36';
 
-// ubigeo INEI: 1501xx Lima, 0701xx Callao
-const DISTRITOS = {
-  '150000': { prov: '150100', zona: 'L', nombres: [
-    'LIMA','ANCON','ATE','BARRANCO','BREÑA','CARABAYLLO','CHACLACAYO','CHORRILLOS','CIENEGUILLA',
-    'COMAS','EL AGUSTINO','INDEPENDENCIA','JESUS MARIA','LA MOLINA','LA VICTORIA','LINCE','LOS OLIVOS',
-    'LURIGANCHO','LURIN','MAGDALENA DEL MAR','PUEBLO LIBRE','MIRAFLORES','PACHACAMAC','PUCUSANA',
-    'PUENTE PIEDRA','PUNTA HERMOSA','PUNTA NEGRA','RIMAC','SAN BARTOLO','SAN BORJA','SAN ISIDRO',
-    'SAN JUAN DE LURIGANCHO','SAN JUAN DE MIRAFLORES','SAN LUIS','SAN MARTIN DE PORRES','SAN MIGUEL',
-    'SANTA ANITA','SANTA MARIA DEL MAR','SANTA ROSA','SANTIAGO DE SURCO','SURQUILLO','VILLA EL SALVADOR',
-    'VILLA MARIA DEL TRIUNFO'] },
-  '70000': { prov: '70100', zona: 'K', nombres: [
-    'CALLAO','BELLAVISTA','CARMEN DE LA LEGUA REYNOSO','LA PERLA','LA PUNTA','VENTANILLA','MI PERU'] }
-};
+const { DISTRITOS } = require('./ubigeo');
 
 // Cadenas que operan con control de marca. El resto queda como independiente:
 // Facilito publica la razon social del operador, no el letrero, asi que un

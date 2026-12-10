@@ -168,6 +168,17 @@ de que algo no cuadra (menos octanaje, adulteración, surtidor descalibrado). En
 todos independientes. Osinergmin **no publica sanciones ni resultados de calidad por grifo**:
 lo único que hay es la línea de denuncia 0800-41800.
 
+**Zonas que evito** — marca los distritos a los que no vas (por defecto San Juan de Lurigancho,
+Carabayllo, Rímac y Villa El Salvador). Sus grifos desaparecen de la lista, del mapa y de
+*Comparar marcas*, y en el mapa la zona se ve rayada en rojo con su nombre. Un grifo se oculta si su
+distrito según Facilito está marcado **o** si cae dentro del polígono de la zona: los límites de
+OpenStreetMap coinciden con el distrito de Facilito en el 96 % de los grifos, y el resto está en
+avenidas limítrofes. Los contornos salen de `scripts/distritos.js` (Nominatim, se corre una vez) y
+quedan en `data/distritos.js` (94 KB).
+
+**Cuántos mostrar** — junto al combustible: Top 5, 10, 15, 25, 50 o todos, para el ranking, *cerca
+de mí* y *en mi ruta*.
+
 **Navegación** — cada grifo trae Google Maps y Waze con las coordenadas oficiales de Osinergmin.
 
 **Ajustes y filtros** (plegado, con resumen visible): descuentos por marca, rango de precio,
