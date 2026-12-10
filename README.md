@@ -176,6 +176,21 @@ OpenStreetMap coinciden con el distrito de Facilito en el 96 % de los grifos, y 
 avenidas limítrofes. Los contornos salen de `scripts/distritos.js` (Nominatim, se corre una vez) y
 quedan en `data/distritos.js` (94 KB).
 
+Además:
+- **Tocar un distrito en el mapa** (fuera de un grifo) abre un aviso para evitarlo o volver a mostrarlo.
+- **Solo de noche**: con esa casilla las zonas se aplican de 7 p. m. a 6 a. m.; de día se ve todo.
+- **Rutas que las esquivan**: OSRM devuelve hasta tres alternativas y se elige la que menos pasa por
+  tus zonas (los tramos a menos de 150 m del borde no cuentan: suelen ser la avenida que hace de
+  límite). Si ninguna las evita, o si el origen o el destino está dentro, la app lo avisa. Valhalla
+  no sirve para esto: su servidor público rechaza zonas de más de 10 km de perímetro.
+
+**Distancias por calle** — en *cerca de mí* las distancias y el costo del viaje salen de la tabla de
+OSRM (una consulta para hasta 80 grifos), no de la línea recta. Si falla, vuelve a la estimación.
+
+**Alerta de precio** — en Ajustes pones un precio (con tus descuentos) y, al abrir la app, un aviso
+arriba dice cuántos grifos están a ese precio o menos y cuál es el más barato. Solo funciona con la
+app abierta: avisar con la app cerrada necesitaría un servidor de notificaciones.
+
 **Cuántos mostrar** — junto al combustible: Top 5, 10, 15, 25, 50 o todos, para el ranking, *cerca
 de mí* y *en mi ruta*.
 
