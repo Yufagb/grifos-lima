@@ -1,6 +1,6 @@
 // Grifos de Lima Metropolitana y Callao
 // Fuente: Osinergmin Facilito, endpoint MapaAction.do?method=mostrarMapa (variable listaPuntos).
-// Coordenadas, precios y distritos OFICIALES del propio Osinergmin. Consultado 2026-12-20.
+// Coordenadas, precios y distritos OFICIALES del propio Osinergmin. Consultado 2026-12-21.
 // [codigo, marca, zona, distrito, direccion, lat, lon, regular, premium, diesel, razonSocial, letrero]
 // marca: C = COESTI (Primax operada), P = Primax afiliada, R = Repsol Comercial,
 //        A = AVA (Global Fuel), I = independiente / sin cadena identificable.
@@ -9,7 +9,7 @@
 //        "" si no se pudo identificar. Ver scripts/letreros.js.
 // zona:  L = Lima Metropolitana, K = Callao.   Precio null = producto no reportado.
 window.FUENTE = "Osinergmin - Facilito (facilito.gob.pe)";
-window.FECHA = "2026-12-20";
+window.FECHA = "2026-12-21";
 window.DESCUENTOS = { C: 1.00, P: 0.00, R: 3.00, A: 0.00, I: 0.00 };  // convenios: solo red propia (COESTI, Repsol Comercial)
 window.PRODUCTOS = [
   { id: 8, nombre: "Gasohol Premium" },
@@ -139,8 +139,8 @@ window.DATA = [
 ["9288","I","L","LURIGANCHO","AV. LAS TORRES MZ. K LOTE 6, ASOC. DIGNIDAD NACIONAL - HUACHIPA",-12.012829,-76.90194,17.98,18.98,22.35,"JC TRADING CORPORATION SAC",""],
 ["136355","I","L","ATE","AV. NICOLAS AYLLON (ANTES CARRETERA CENTRAL) PREDIO SEMI RUSTICO PARIACHI PARCELA 10906",-12.005996,-76.8467,17.48,18.98,19.98,"CENTRAL PARIACHI S.A.C.",""],
 ["9575","I","K","LA PERLA","JR. TARATA MZ. 1, LOTE 1, URB. LA PERLA",-12.066094,-77.122574,17.99,18.99,19.99,"RED DE COMBUSTIBLES LIQUIDOS S.A.C.","Repsol"],
-["18569","I","K","CALLAO","AV. ELMER FAUCETT Nº 5482",-11.998251,-77.122444,16.99,18.99,21.99,"AGUKI COMBUSTIBLES LIQUIDOS S.A.",""],
 ["96346","I","K","CALLAO","MZ. A LOTE 17, ESQUINA AV. ALFREDO PALACIOS CON CALLE SANTA FE",-12.053,-77.1251,17.99,18.99,19.69,"VAL HIDROCARBUROS S.A.C.",""],
+["18569","I","K","CALLAO","AV. ELMER FAUCETT Nº 5482",-11.998251,-77.122444,16.99,18.99,21.99,"AGUKI COMBUSTIBLES LIQUIDOS S.A.",""],
 ["21203","I","L","SAN MARTIN DE PORRES","MZ D, LOTE 2 (INTERSECCION DE AV. CANTA CALLAO Y AV. LOS OLIVOS) ASOCIACION DE VIVIENDA MONTE AZUL",-11.984037,-77.09904,16.99,18.99,19.49,"R & M SOLUCIONES Y SERVICIOS GENERALES S.A.C.",""],
 ["21482","I","L","SAN MARTIN DE PORRES","AV. CANTA CALLAO Y CALLE 2 - MZ. F, LT. 19 - 22, 38, 39, URB. BRISAS DE STA ROSA",-11.990715,-77.10745,17.99,18.99,20.99,"MIOLENA S.A",""],
 ["41270","I","L","SAN MARTIN DE PORRES","AV. CANTA CALLAO MZ. A, LOTE 16, URB. MI TERRUÑO",-11.992617,-77.109314,17.95,18.99,20.89,"EMPRESA DE SERVICIOS DAYNE S.A.C.",""],
